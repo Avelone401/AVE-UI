@@ -1,0 +1,18 @@
+[
+  ["Seelen UI'ı aç", "AVE UI'ı aç"],
+  ["SeelenUIの設定", "AVE UIの設定"],
+  ["Seelen klasörleri", "AVE UI klasörleri"],
+  ["Join other Seelen ui users.", "Join other AVE UI users."],
+  ["Seelen-UI-Einstellungen", "AVE UI-Einstellungen"],
+  ["Seelen-Benutzeroberfläche", "AVE UI-Benutzeroberfläche"],
+  ["Sluit Seelen uit", "Sluit AVE UI uit"],
+  ["Seeleni kasutajaliides", "AVE UI-i kasutajaliides"],
+  ["Seelen UIning yangi versiyasi", "AVE UI-ning yangi versiyasi"],
+  ["message: >-\n    Welcome to Seelen\n    UI, the desktop", "message: >-\n    Welcome to AVE UI, the desktop"],
+  ["title: About Seelen\nUI: other key", "title: About AVE UI\nUI: other key"],
+  ["The Seelen UI Service (slu-service) is stopped", "The AVE UI Service (ave-ui-service) is stopped"],
+  ["seelen_options: Options", "seelen_options: Options"],
+  ["https://seelen.io/x", "https://seelen.io/x"],
+  ["SeelenCommand.OpenFile", "SeelenCommand.OpenFile"],
+  ["@seelen/weg", "@seelen/weg"]
+]

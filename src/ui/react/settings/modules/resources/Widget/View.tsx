@@ -26,7 +26,7 @@ import { RenderBySettingsDeclaration } from "./ConfigRenderer.tsx";
 import { WidgetInstanceSelector } from "./InstanceSelector.tsx";
 import { SeelenWegSettings } from "./seelenweg/infra.tsx";
 import { FancyToolbarSettings } from "./fancyToolbar/infra.tsx";
-import { WallSettings } from "./Wall/infra.tsx";
+import { WallManagerOption, WallSettings } from "./Wall/infra.tsx";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Note } from "../../../components/Note/index.tsx";
 import { WindowManagerSettings } from "./WindowManager/main/infra/index.tsx";
@@ -34,17 +34,23 @@ import { WindowManagerSettings } from "./WindowManager/main/infra/index.tsx";
 interface Props {
   widgetId: WidgetId;
   monitorId?: string;
+  /** Replaces the switch that enables the widget */
+  enableOption?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-export function WidgetConfiguration({ widgetId, monitorId, children }: Props) {
+export function WidgetConfiguration({ widgetId, monitorId, enableOption, children }: Props) {
   if (monitorId) {
     return <WidgetConfigOnMonitor widgetId={widgetId} monitorId={monitorId} />;
   }
-  return <RootWidgetConfiguration widgetId={widgetId}>{children}</RootWidgetConfiguration>;
+  return (
+    <RootWidgetConfiguration widgetId={widgetId} enableOption={enableOption}>
+      {children}
+    </RootWidgetConfiguration>
+  );
 }
 
-function RootWidgetConfiguration({ widgetId, children }: Omit<Props, "monitorId">) {
+function RootWidgetConfiguration({ widgetId, enableOption, children }: Omit<Props, "monitorId">) {
   const [selectedInstance, setSelectedInstance] = useState<string | null>(null);
 
   const widget = widgets.value.find((t) => t.id === widgetId);
@@ -105,15 +111,17 @@ function RootWidgetConfiguration({ widgetId, children }: Omit<Props, "monitorId"
       )}
 
       <SettingsGroup>
-        <SettingsOption>
-          <b>{t("widget.enable")}</b>
-          <Switch
-            checked={fullConfigPatch.enabled}
-            onChange={(value) => {
-              onConfigChange("enabled", value);
-            }}
-          />
-        </SettingsOption>
+        {enableOption ?? (
+          <SettingsOption>
+            <b>{t("widget.enable")}</b>
+            <Switch
+              checked={fullConfigPatch.enabled}
+              onChange={(value) => {
+                onConfigChange("enabled", value);
+              }}
+            />
+          </SettingsOption>
+        )}
         <SettingsOption>
           <b>{t("reset_configurations")}</b>
           <Button onClick={() => resetWidgetConfig(widgetId)}>
@@ -153,7 +161,7 @@ function RootWidgetConfiguration({ widgetId, children }: Omit<Props, "monitorId"
 
       {areDevToolsEnabled && (
         <SettingsGroup>
-          <SettingsSubGroup label={<b>Raw Config</b>}>
+          <SettingsSubGroup label={<b>{t("devtools.raw_config")}</b>}>
             <pre>{JSON.stringify(rootConfig, null, 2)}</pre>
           </SettingsSubGroup>
         </SettingsGroup>
@@ -230,12 +238,12 @@ function WidgetConfigOnMonitor({ widgetId, monitorId }: MonitorProps) {
 
       {areDevToolsEnabled && (
         <SettingsGroup>
-          <SettingsSubGroup label={<b>Root Config</b>}>
+          <SettingsSubGroup label={<b>{t("devtools.root_config")}</b>}>
             <pre>{JSON.stringify(rootConfig, null, 2)}</pre>
           </SettingsSubGroup>
 
-          <SettingsSubGroup label={<b>Monitor Patch</b>}>
-            <pre>{monitorConfig ? JSON.stringify(monitorConfig, null, 2) : "Inherited"}</pre>
+          <SettingsSubGroup label={<b>{t("devtools.monitor_patch")}</b>}>
+            <pre>{monitorConfig ? JSON.stringify(monitorConfig, null, 2) : t("inherit")}</pre>
           </SettingsSubGroup>
         </SettingsGroup>
       )}
@@ -273,7 +281,7 @@ export function WidgetView() {
 
   if (widgetId === "@seelen/wallpaper-manager") {
     return (
-      <WidgetConfiguration widgetId={widgetId}>
+      <WidgetConfiguration widgetId={widgetId} enableOption={<WallManagerOption />}>
         <WallSettings />
       </WidgetConfiguration>
     );

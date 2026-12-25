@@ -1,39 +1,45 @@
 <script lang="ts">
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
-  import { Icon } from "libs/ui/svelte/components/Icon";
+  import { FileIcon, Icon } from "libs/ui/svelte/components/Icon";
+  import { percent } from "libs/ui/svelte/utils/i18n";
   import { outputVolumeIcon } from "libs/ui/utils";
   import { throttle } from "lodash";
-  import type { MediaDevice } from "@seelen-ui/lib/types";
+  import type { MediaDevice, MediaDeviceSession } from "@seelen-ui/lib/types";
 
   interface Props {
     output: MediaDevice;
+    /** Shows the volume of an app instead of the one of the output. */
+    session?: MediaDeviceSession;
     orientation: string;
   }
 
-  let { output, orientation }: Props = $props();
+  let { output, session, orientation }: Props = $props();
+
+  const source = $derived(session ?? output);
+  const target = $derived({ deviceId: output.id, sessionId: session?.instanceId ?? null });
 
   // svelte-ignore state_referenced_locally
-  let currentVolume = $state(output.volume * 100);
+  let currentVolume = $state(source.volume * 100);
   let isDragging = $state(false);
 
   $effect(() => {
-    if (!isDragging) currentVolume = output.volume * 100;
+    if (!isDragging) currentVolume = source.volume * 100;
   });
 
-  const setVolumeThrottled = throttle((deviceId: string, level: number) => {
-    invoke(SeelenCommand.SetVolumeLevel, { deviceId, sessionId: null, level: level / 100 });
+  const setVolumeThrottled = throttle((level: number) => {
+    invoke(SeelenCommand.SetVolumeLevel, { ...target, level: level / 100 });
   }, 100);
 
-  function toggleMute(deviceId: string) {
-    invoke(SeelenCommand.MediaToggleMute, { deviceId, sessionId: null });
+  function toggleMute() {
+    invoke(SeelenCommand.MediaToggleMute, target);
   }
 </script>
 
 <div class="volume">
-  <Icon
-    iconName={outputVolumeIcon(output.muted, output.volume)}
-    onclick={() => toggleMute(output.id)}
-  />
+  {#if session && !session.isSystem}
+    <FileIcon class="volume-app-icon" path={session.iconPath} />
+  {/if}
+  <Icon iconName={outputVolumeIcon(source.muted, source.volume)} onclick={toggleMute} />
   <input
     type="range"
     data-skin="flat"
@@ -43,11 +49,11 @@
     onpointerup={() => (isDragging = false)}
     oninput={(e) => {
       currentVolume = Number(e.currentTarget.value);
-      setVolumeThrottled(output.id, currentVolume);
+      setVolumeThrottled(currentVolume);
     }}
     min={0}
     max={100}
     step={1}
   />
-  <span class="flyout-value-label">{Math.round(currentVolume)}%</span>
+  <span class="flyout-value-label">{$percent(currentVolume)}</span>
 </div>

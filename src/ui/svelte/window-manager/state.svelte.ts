@@ -3,6 +3,7 @@ import { declareDocumentAsLayeredHitbox } from "libs/ui/react/utils/layered";
 import type { FocusedApp, TwmReservation, TwmRuntimeTree, WindowManagerSettings } from "@seelen-ui/lib/types";
 import { FancyToolbarSide, HideMode, SeelenWegSide } from "@seelen-ui/lib/types";
 
+import { getDockLayout, isDockOnMonitor, isToolbarOnMonitor } from "libs/ui/dockLayout.ts";
 import { lazyRune } from "libs/ui/svelte/utils/LazyRune.svelte.ts";
 import { isTouchPrimary } from "libs/ui/svelte/utils/signals.svelte.ts";
 
@@ -88,15 +89,9 @@ const widgetRect = $derived.by(() => {
 
   const rect = { ...monitor.rect };
   const tbConfig = fullSettings.byWidget["@seelen/fancy-toolbar"];
-  const tbMonitorConfig = (fullSettings.monitorsV3[monitor.id] as any)?.byWidget?.[
-    "@seelen/fancy-toolbar"
-  ] ?? {
-    enabled: true,
-  };
 
   if (
-    tbConfig.enabled &&
-    tbMonitorConfig.enabled &&
+    isToolbarOnMonitor(fullSettings, monitor.id) &&
     (tbConfig.hideMode === HideMode.Never || isTouchPrimary.value)
   ) {
     const tbSize = Math.round(
@@ -112,16 +107,14 @@ const widgetRect = $derived.by(() => {
     }
   }
 
-  const wegConfig = fullSettings.byWidget["@seelen/weg"];
-  const wegMonitorConfig = (fullSettings.monitorsV3[monitor.id] as any)?.byWidget?.[
-    "@seelen/weg"
-  ] ?? {
-    enabled: true,
+  const wegConfig = {
+    ...fullSettings.byWidget["@seelen/weg"],
+    ...getDockLayout(fullSettings.byWidget["@seelen/weg"]),
   };
 
   if (
-    wegConfig.enabled &&
-    wegMonitorConfig.enabled &&
+    isDockOnMonitor(fullSettings, monitor.id) &&
+    !wegConfig.hidden &&
     (wegConfig.hideMode === HideMode.Never || isTouchPrimary.value)
   ) {
     const wegSize = Math.round(

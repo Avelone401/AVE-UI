@@ -2,20 +2,13 @@ import { Settings } from "@seelen-ui/lib";
 import type { Settings as SettingsType, StartOfWeek } from "@seelen-ui/lib/types";
 import { locale } from "./i18n/index.ts";
 import moment from "moment";
+import { toMomentLocale } from "libs/ui/svelte/utils/moment.ts";
 
 let settings = $state<SettingsType>(await Settings.getAsync());
 Settings.onChange((s) => (settings = s));
 
 // Local reactive state
 let viewMode = $state<"month" | "year">("month");
-
-const momentJsLangMap: { [key: string]: string } = {
-  no: "nb",
-};
-
-function toMomentLang(lang: string): string {
-  return momentJsLangMap[lang] || lang.toLowerCase();
-}
 
 const startDayMap: Record<StartOfWeek, number> = {
   Sunday: 0,
@@ -28,7 +21,7 @@ $effect.root(() => {
     const lang = settings.language;
     locale.set(lang);
 
-    const momentLang = toMomentLang(lang);
+    const momentLang = toMomentLocale(lang);
     const startDay = startDayMap[settings.startOfWeek] ?? 0;
 
     moment.updateLocale(momentLang, {
@@ -49,7 +42,7 @@ class State {
     return settings;
   }
   get momentLang() {
-    return toMomentLang(settings.language);
+    return toMomentLocale(settings.language);
   }
 }
 

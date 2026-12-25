@@ -1,0 +1,49 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The night of `ave-akvaryum`.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #0a0f12;
+  --ave-surface: #131c20;
+  --ave-chrome: #0f161a;
+  --ave-elevated: #1a262b;
+  --ave-border: #334851;
+  --ave-border-strong: #61818e;
+  --ave-scrollbar: #4f6873;
+
+  --ave-text: #eef4f6;
+  --ave-text-secondary: #c8d8df;
+  --ave-text-muted: #a8bec8;
+
+  --ave-accent: #0a6c96;
+  --ave-accent-fill: linear-gradient(180deg, #0b7aaa, #0a6c96 50%, #064e70 51%, #0a6c96);
+  --ave-accent-hover: #064e70;
+  --ave-accent-text: #5cc7f4;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #5cc7f4;
+  --ave-progress: #ff9a55;
+
+  --ave-hover: #22333a;
+  --ave-pressed: #0d1416;
+  --ave-selected: #1c3844;
+
+  --ave-success: #8fdc9c;
+  --ave-warning: #e6c679;
+  --ave-danger: #ffa08e;
+  --ave-danger-tint: #40221d;
+  --ave-on-danger: #2a0c06;
+
+  --ave-bar: linear-gradient(180deg, #283b43, #1b272d 48%, #0f161a 52%, #172226);
+  --ave-button: linear-gradient(180deg, #2f4650, #203036 50%, #172226 51%, #203036);
+  --ave-input: #0a0f12;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-art-position: center;
+}

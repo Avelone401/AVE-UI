@@ -1,6 +1,7 @@
 <script lang="ts">
   import { globalState } from "./state.svelte";
   import { Widget } from "@seelen-ui/lib";
+  import { withAvailableHeight } from "libs/ui/svelte/utils/availableHeight.ts";
   import MainView from "./components/MainView.svelte";
   import DeviceView from "./components/DeviceView.svelte";
 
@@ -14,7 +15,7 @@
   });
 </script>
 
-<div class="slu-std-popover media-popup">
+<div class="slu-std-popover media-popup" {@attach withAvailableHeight}>
   {#if globalState.view === "main"}
     <MainView />
   {:else}

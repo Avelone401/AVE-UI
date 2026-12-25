@@ -1,0 +1,14 @@
+id: "@ave/metro-gece"
+metadata:
+  displayName:
+    en: Frutiger Metro Night
+    tr: Frutiger Metro Gece
+  description:
+    en: "Stripes of color that flow over black."
+    tr: "Siyahın üstünde akan renkli dalgalar."
+  tags:
+    - ave
+    - dark
+# the whole app follows it, also the settings window
+colorScheme: dark
+sharedStyles: !include look.scss

@@ -2,6 +2,8 @@
 
 import { type AllSeelenCommandReturns, invoke, SeelenCommand, SeelenEvent, subscribe, Widget } from "@seelen-ui/lib";
 import { NotificationsMode } from "@seelen-ui/lib/types";
+import { follow } from "../../utils/follow.ts";
+import { SlowToStop } from "../../utils/slowToStop.ts";
 import { dateState } from "../runes/date.svelte.ts";
 import { dedupeBluetoothDevices, getIconNameForBTDevice } from "./bluetoothIcons.ts";
 
@@ -31,23 +33,19 @@ class LazyScope<C extends SeelenCommand> {
     if (this._started) return;
     this._started = true;
 
-    subscribe(this.event, ({ payload }) => {
-      this._data = payload as AllSeelenCommandReturns[C];
-      this._ready = true;
-    });
-
-    invoke(this.command as any)
-      .then((data) => {
-        if (!this._ready) {
-          this._data = data as AllSeelenCommandReturns[C];
-          this._ready = true;
-        }
-      })
-      .catch((error) => {
+    follow<AllSeelenCommandReturns[C]>({
+      subscribe: (cb) => subscribe(this.event, ({ payload }) => cb(payload as AllSeelenCommandReturns[C])),
+      load: () => invoke(this.command as any) as Promise<AllSeelenCommandReturns[C]>,
+      onValue: (data) => {
+        this._data = data;
+        this._ready = true;
+      },
+      onError: (error) => {
         // a failed fetch must not leave the scope fetching forever, that would hide the item
         console.error(`Failed to fetch scope data for ${this.command}:`, error);
         this._ready = true;
-      });
+      },
+    });
   }
 }
 
@@ -96,6 +94,13 @@ const _virtualDesktops = new LazyScope(
 const _trayIcons = new LazyScope(SeelenCommand.GetSystemTrayIcons, SeelenEvent.SystemTrayChanged);
 const _trashBinInfo = new LazyScope(SeelenCommand.GetTrashBinInfo, SeelenEvent.TrashBinChanged);
 const _waveform = new LazyScope(SeelenCommand.GetMediaWaveform, SeelenEvent.MediaWaveform);
+const _discord = new LazyScope(SeelenCommand.GetDiscordVoice, SeelenEvent.DiscordVoiceChanged);
+
+let _isPlaying = $state(false);
+const _playing = new SlowToStop((value) => (_isPlaying = value));
+$effect.root(() => {
+  $effect(() => _playing.update(!!_mediaSessions.data?.some((session) => session.playing)));
+});
 
 type Data = Record<string, unknown>;
 export interface ScopesResult {
@@ -104,7 +109,7 @@ export interface ScopesResult {
 }
 
 export interface ScopeMofidiers {
-  userSourceName: string;
+  userSourceName?: string;
 }
 
 export function resolveScopes(scopes: string[], { userSourceName }: ScopeMofidiers): ScopesResult {
@@ -189,6 +194,10 @@ export function resolveScopes(scopes: string[], { userSourceName }: ScopeMofidie
     fetching ||= waveformStep(data);
   }
 
+  if (scopesSet.has("discord")) {
+    fetching ||= discordStep(data);
+  }
+
   return {
     fetching,
     data,
@@ -197,6 +206,8 @@ export function resolveScopes(scopes: string[], { userSourceName }: ScopeMofidie
 
 function dateStep(data: Data): void {
   data.date = dateState.formatedDate;
+  data.time = dateState.formatedTime;
+  data.fullDate = dateState.formatedFullDate;
 }
 
 function notificationsStep(data: Data): boolean {
@@ -239,6 +250,7 @@ function mediaStep(data: Data): boolean {
   data.inputVolume = inputVolume;
   data.inputIsMuted = inputIsMuted;
   data.mediaSession = defaultMediaSession || null;
+  data.isPlaying = _isPlaying;
 
   return false;
 }
@@ -299,7 +311,7 @@ function keyboardStep(data: Data): boolean {
   return false;
 }
 
-function userStep(data: Data, userSourceName: string): boolean {
+function userStep(data: Data, userSourceName?: string): boolean {
   _user.lazyInit();
 
   if (_user.fetching) {
@@ -473,6 +485,19 @@ function waveformStep(data: Data): boolean {
   }
 
   data.waveform = _waveform.data;
+
+  return false;
+}
+
+function discordStep(data: Data): boolean {
+  _discord.lazyInit();
+
+  // without data there is nothing to show
+  if (!_discord.data) {
+    return true;
+  }
+
+  data.discord = _discord.data;
 
   return false;
 }

@@ -1,5 +1,5 @@
 import { invoke, SeelenCommand, SeelenEvent, subscribe } from "@seelen-ui/lib";
-import type { NotificationsMode } from "@seelen-ui/lib/types";
+import type { NotificationsMode, PlayingSoundChannel } from "@seelen-ui/lib/types";
 import { lazyRune } from "libs/ui/svelte/utils";
 
 let shortcutsPaused = $state<boolean | null>(null);
@@ -9,6 +9,12 @@ subscribe(SeelenEvent.ShortcutsPaused, (e) => {
 
 let mediaDevices = lazyRune(() => invoke(SeelenCommand.GetMediaDevices));
 subscribe(SeelenEvent.MediaDevices, mediaDevices.setByPayload);
+
+// a new object on every use of the volume keys
+let usedSoundChannel = $state.raw<PlayingSoundChannel | null>(null);
+subscribe(SeelenEvent.PrimarySoundChannelUsed, (e) => {
+  usedSoundChannel = e.payload;
+});
 
 let mediaPlaying = lazyRune(() => invoke(SeelenCommand.GetMediaSessions));
 subscribe(SeelenEvent.MediaSessions, mediaPlaying.setByPayload);
@@ -36,6 +42,9 @@ export const state = {
   },
   get mediaOutputs() {
     return mediaDevices.value[1];
+  },
+  get usedSoundChannel() {
+    return usedSoundChannel;
   },
   get mediaPlaying() {
     return mediaPlaying.value;

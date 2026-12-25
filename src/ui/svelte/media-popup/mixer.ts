@@ -1,8 +1,10 @@
-import type { MediaDeviceSession } from "@seelen-ui/lib/types";
+import type { MediaDevice, MediaDeviceSession } from "@seelen-ui/lib/types";
 
 /** One mixer row: all the audio sessions of a same app. */
 export interface MixerApp {
   appId: string;
+  /** Id of the app for the settings, see {@link MediaDeviceSession.channelId}. */
+  channelId: string;
   /** Instance id of any session of the app; volume and mute commands apply to the whole app. */
   sessionId: string;
   name: string;
@@ -22,6 +24,7 @@ export function groupSessionsByApp(sessions: MediaDeviceSession[]): MixerApp[] {
     if (!app) {
       apps.set(session.appId, {
         appId: session.appId,
+        channelId: session.channelId,
         sessionId: session.instanceId,
         name: session.name,
         iconPath: session.iconPath,
@@ -35,4 +38,12 @@ export function groupSessionsByApp(sessions: MediaDeviceSession[]): MixerApp[] {
     app.muted = app.muted && session.muted;
   }
   return [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The volume keys control the computer while the primary channel isn't playing on any output. */
+export function isChannelPlaying(
+  outputs: Pick<MediaDevice, "sessions">[],
+  channelId: string,
+): boolean {
+  return outputs.some((output) => output.sessions.some((s) => s.channelId === channelId));
 }

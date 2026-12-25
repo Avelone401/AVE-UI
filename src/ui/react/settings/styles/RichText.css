@@ -6,8 +6,6 @@
   --spacing-l: 1.25rem; /* 20px */
   --spacing-xl: 1.5rem; /* 24px */
   --spacing-2xl: 2rem; /* 32px */
-
-  --config-border-radius: 10px;
 }
 
 .richText {
@@ -22,7 +20,7 @@
 
   a {
     display: inline-flex;
-    color: var(--color-blue-800);
+    color: var(--slu-std-ui-hover-color);
 
     &:hover {
       text-decoration: underline;

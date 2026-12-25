@@ -1,0 +1,42 @@
+@use "../../theme-kit/ave";
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #080505;
+  --ave-surface: #0d0909;
+  --ave-chrome: #0a0707;
+  --ave-elevated: #130d0d;
+  --ave-border: #2a1414;
+  --ave-border-strong: #5a1f1f;
+  --ave-scrollbar: #5a1f1f;
+
+  --ave-text: #ddd0d0;
+  --ave-text-secondary: #b8a8a8;
+  --ave-text-muted: #9a8888;
+
+  --ave-accent: #b01818;
+  --ave-accent-hover: #971515;
+  --ave-accent-text: #ff7a7a;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #ff7a7a;
+
+  --ave-hover: #2a0e0e;
+  --ave-pressed: #3a0f0f;
+  --ave-selected: #1e0c0c;
+
+  --ave-success: #8fb08a;
+  --ave-warning: #d0a04a;
+  --ave-danger: #ff9a3c;
+  --ave-danger-tint: #2e1c08;
+  --ave-on-danger: #261200;
+
+  --ave-bar: #0a0707;
+
+  --ave-round: 0;
+  --ave-shadow-s: 0 0 0 1px #2a1414;
+  --ave-shadow-m: 0 0 9px rgb(0 0 0 / 80%);
+  --ave-shadow-l: 0 0 28px rgb(0 0 0 / 80%);
+  --ave-font: Consolas, monospace;
+  --ave-art-position: center 28%;
+}

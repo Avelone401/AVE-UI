@@ -1,0 +1,51 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The indoor pool in warm light: sand tiles, and the deep green of the water for what is on.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #e2d4b4;
+  --ave-surface: #f3e9d2;
+  --ave-chrome: #ebdfc3;
+  --ave-elevated: #faf3e2;
+  --ave-border: #c9b88f;
+  --ave-border-strong: #80704b;
+  --ave-scrollbar: #a5946e;
+
+  --ave-text: #2a2415;
+  --ave-text-secondary: #4b4229;
+  --ave-text-muted: #61563a;
+
+  --ave-accent: #1d4a3d;
+  --ave-accent-hover: #163a30;
+  --ave-accent-text: #1d4a3d;
+  --ave-on-accent: #fff6e2;
+  --ave-progress: #2f6b57;
+
+  --ave-hover: #e6dab9;
+  --ave-pressed: #d8c99f;
+  --ave-selected: #dfe3c8;
+
+  --ave-success: #24592f;
+  --ave-warning: #6b4a00;
+  --ave-danger: #97300f;
+  --ave-danger-tint: #f6d9c4;
+
+  --ave-input: #fffaef;
+
+  --ave-caption:
+    repeating-linear-gradient(90deg, #d8c99f 0 1px, transparent 1px 25px),
+    linear-gradient(#d8c99f, #d8c99f) 0 50% / 100% 1px no-repeat,
+    #ebdfc3;
+  --ave-caption-text: #2a2415;
+  --ave-caption-label: #ebdfc3;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

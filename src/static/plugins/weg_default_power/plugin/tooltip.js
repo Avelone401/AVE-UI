@@ -1,16 +1,16 @@
 if (!batteries.length) {
-  return "Plugged in";
+  return t("power.plugged");
 }
 
 const batteriesText = batteries
   .map((battery, index) => {
     let content = batteries.length > 1 ? `${index + 1}. ` : "";
-    content += `${Math.round(battery.percentage)}%`;
+    content += formatPercent(battery.percentage);
     if (battery.state === "charging") {
-      content += " - Charging";
+      content += ` - ${t("power.charging")}`;
     }
     if (battery.smartCharging) {
-      content += " - Smart charge";
+      content += ` - ${t("power.smart_charge")}`;
     }
     return content;
   })

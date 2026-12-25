@@ -4,6 +4,21 @@ strip = false
 opt-level = 0
 incremental = true
 
+# Decoding a wallpaper without optimizations takes seconds, for the app and for the tests.
+[profile.dev.package]
+image.opt-level = 3
+image-webp.opt-level = 3
+libwebp-sys.opt-level = 3
+webp.opt-level = 3
+png.opt-level = 3
+fdeflate.opt-level = 3
+miniz_oxide.opt-level = 3
+flate2.opt-level = 3
+zune-core.opt-level = 3
+zune-jpeg.opt-level = 3
+gif.opt-level = 3
+weezl.opt-level = 3
+
 [profile.rust-analyzer]
 inherits = "dev"
 debug = false
@@ -14,6 +29,15 @@ strip = true
 opt-level = "z"
 lto = true
 codegen-units = 1
+
+# Installable build made on a personal computer: skips the link time optimization of `release`, that
+# takes far longer and more memory for a slightly smaller program.
+[profile.ave]
+inherits = "release"
+debug = false
+opt-level = 2
+lto = "off"
+codegen-units = 16
 
 [workspace]
 members = [
@@ -39,10 +63,10 @@ log = "0.4"
 arc-swap = "1.9.1"
 backtrace = "0.3.76"
 base64 = "0.23.0"
+brotli-decompressor = "6.0.1"
 battery = "0.7.8"
 clap = "4.6.1"
 crossbeam-channel = "0.5.15"
-discord-rich-presence = "1.1.0"
 encoding_rs = "0.8.35"
 fern = "0.7.1"
 futures = "0.3.32"
@@ -75,7 +99,6 @@ sysinfo = "0.39.6"
 tauri = "2.12.0"
 tauri-build = "2.7.0"
 tauri-plugin-dialog = "2.8.0"
-tauri-plugin-updater = "2.13.0"
 url = "2.5.8"
 urlencoding = "2.1.3"
 uuid = "1.20.0"

@@ -1,23 +1,29 @@
 import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
 import { dialog } from "@seelen-ui/lib/tauri";
-import type {
-  ContextMenu,
-  ContextMenuCallbackPayload,
-  ContextMenuItem,
-  PluginId,
-  WidgetId,
+import {
+  type ContextMenu,
+  type ContextMenuCallbackPayload,
+  type ContextMenuItem,
+  HideMode,
+  type PluginId,
+  type WidgetId,
 } from "@seelen-ui/lib/types";
 import { getResourceText } from "libs/ui/react/utils/index.ts";
+import { buildHelpersMenu, listenHelpersMenu } from "libs/ui/svelte/utils/helperPrograms.ts";
 import { locale } from "./i18n/index.ts";
 import { dockState, dockStateActions } from "./state/items.svelte.ts";
-import { isHorizontalDock } from "./state/settings.svelte.ts";
-import { plugins } from "./state/getters.svelte.ts";
+import { isHorizontalDock, settingsState } from "./state/settings.svelte.ts";
+import { gameMode, plugins, settings } from "./state/getters.svelte.ts";
+import { buildOpenStatusSettingsItem, buildStatusModulesSubmenu, registerStatusParentMenuId } from "./statusMenu.ts";
 
 const MENU_ID = crypto.randomUUID();
 const PLUGINS_SUBMENU_ID = crypto.randomUUID();
+const HIDE_MODE_SUBMENU_ID = crypto.randomUUID();
+registerStatusParentMenuId(MENU_ID);
 
 const MENU_EVENT = "weg::bar_menu_click";
 const PLUGINS_SUBMENU_EVENT = "weg::toggle_plugin";
+const HIDE_MODE_SUBMENU_EVENT = "weg::set_hide_mode";
 
 let _t: (key: string) => string = (key) => key;
 
@@ -39,6 +45,15 @@ async function handleBarMenuClick({ key, checked, value }: ContextMenuCallbackPa
         ...dockState.state,
         isReorderDisabled: !dockState.isReorderDisabled,
       };
+      break;
+    case "hide":
+      invoke(SeelenCommand.WegSetBehavior, { hidden: true });
+      break;
+    case "single-bar":
+      invoke(SeelenCommand.WegSetBehavior, { replaceToolbar: value as boolean });
+      break;
+    case "game-mode":
+      invoke(SeelenCommand.StateSetGameMode, { enabled: Boolean(checked) });
       break;
     case "task_manager":
       invoke(SeelenCommand.OpenFile, { path: "Taskmgr.exe" });
@@ -77,6 +92,12 @@ Widget.self.webview.listen<ContextMenuCallbackPayload>(PLUGINS_SUBMENU_EVENT, ({
     dockStateActions.removePlugin(key as PluginId);
   }
 });
+
+Widget.self.webview.listen<ContextMenuCallbackPayload>(HIDE_MODE_SUBMENU_EVENT, ({ payload }) => {
+  invoke(SeelenCommand.WegSetBehavior, { hideMode: payload.key as HideMode });
+});
+
+listenHelpersMenu(() => settings.value.helperPrograms);
 
 export function getSeelenWegMenu(
   t: (key: string) => string,
@@ -119,6 +140,7 @@ export function getSeelenWegMenu(
         identifier: PLUGINS_SUBMENU_ID,
         items: pluginList,
       },
+      ...getStatusModulesSubmenu(t, language),
       { type: "Separator" },
       {
         type: "Item",
@@ -136,6 +158,31 @@ export function getSeelenWegMenu(
         callbackEvent: MENU_EVENT,
       },
       { type: "Separator" },
+      {
+        type: "Item",
+        key: "hide",
+        icon: "LuEyeOff",
+        label: t("dock.hide"),
+        callbackEvent: MENU_EVENT,
+      },
+      {
+        type: "Submenu",
+        icon: "LuTimer",
+        label: t("dock.auto_hide"),
+        identifier: HIDE_MODE_SUBMENU_ID,
+        items: getHideModeItems(t),
+      },
+      ...getSingleBarItems(t),
+      { type: "Separator" },
+      {
+        type: "Item",
+        key: "game-mode",
+        icon: "IoGameControllerOutline",
+        label: t("taskbar_menu.game_mode"),
+        callbackEvent: MENU_EVENT,
+        checked: gameMode.value,
+      },
+      buildHelpersMenu(settings.value.helperPrograms, t),
       {
         type: "Item",
         key: "reorder",
@@ -161,4 +208,41 @@ export function getSeelenWegMenu(
       },
     ],
   };
+}
+
+function getHideModeItems(t: (key: string) => string): ContextMenuItem[] {
+  // the only bar of the screen doesn't hide because of the windows, their space ends where it starts
+  const modes = settingsState.isSingleBar
+    ? [HideMode.Never, HideMode.Always]
+    : [HideMode.Never, HideMode.OnOverlap, HideMode.Always];
+
+  return modes.map((mode) => ({
+    type: "Item",
+    key: mode,
+    icon: settingsState.hideMode === mode ? "LuCheck" : null,
+    label: t(`dock.hide_mode.${mode}`),
+    callbackEvent: HIDE_MODE_SUBMENU_EVENT,
+  }));
+}
+
+function getStatusModulesSubmenu(t: (key: string) => string, language: string): ContextMenuItem[] {
+  if (!settingsState.isSingleBar) return [];
+  return [
+    buildStatusModulesSubmenu(t, language),
+    buildOpenStatusSettingsItem(t),
+  ];
+}
+
+function getSingleBarItems(t: (key: string) => string): ContextMenuItem[] {
+  if (!isHorizontalDock()) return [];
+
+  const { isSingleBar } = settingsState;
+  return [{
+    type: "Item",
+    key: "single-bar",
+    value: !isSingleBar,
+    icon: isSingleBar ? "LuPanelBottomDashed" : "LuPanelBottom",
+    label: t(isSingleBar ? "dock.split_bars" : "dock.merge_bars"),
+    callbackEvent: MENU_EVENT,
+  }];
 }

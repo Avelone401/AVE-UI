@@ -1,0 +1,14 @@
+id: "@ave/krom"
+metadata:
+  displayName:
+    en: Chrome
+    tr: Krom
+  description:
+    en: Gray windows with raised edges, like Windows 98.
+    tr: Windows 98 gibi, kabartma kenarlı gri pencereler.
+  tags:
+    - ave
+    - light
+# the whole app follows it, also the settings window
+colorScheme: light
+sharedStyles: !include look.scss

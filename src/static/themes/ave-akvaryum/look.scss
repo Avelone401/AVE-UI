@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * A tank in the living room: sea blue glass, and the orange of the fish for the progress.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #daeaf1;
+  --ave-surface: #f2f8fa;
+  --ave-chrome: #e5f0f5;
+  --ave-elevated: #f9fcfd;
+  --ave-border: #a4c7d6;
+  --ave-border-strong: #5491ab;
+  --ave-scrollbar: #7aadc2;
+
+  --ave-text: #0f303d;
+  --ave-text-secondary: #1b4b60;
+  --ave-text-muted: #2b5768;
+
+  --ave-accent: #0a74a0;
+  --ave-accent-fill: linear-gradient(180deg, #0b7baa, #0a74a0 50%, #065678 51%, #0b7baa);
+  --ave-accent-hover: #065678;
+  --ave-accent-text: #075677;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #f07a28;
+
+  --ave-hover: #d6e8f0;
+  --ave-pressed: #bcdae6;
+  --ave-selected: #e5f0f5;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #e9f3f7 48%, #daeaf1 52%, #f0f7f9);
+  --ave-button: linear-gradient(180deg, #ffffff, #e5f0f5 50%, #d3e6ee 51%, #edf5f8);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

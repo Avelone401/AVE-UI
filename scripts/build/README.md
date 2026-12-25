@@ -18,6 +18,7 @@ scripts/build/
 └── steps/              # Build steps
     ├── cleanup.ts      # Clean dist directory
     ├── discover.ts     # Discover entry points
+    ├── iconPack.ts     # File format of the icons embedded in the app
     └── icons.ts        # Extract icons from react-icons
 ```
 
@@ -26,8 +27,8 @@ scripts/build/
 The build process is orchestrated by `scripts/build.ts` and follows these steps:
 
 1. **Parse Arguments** - Parse command-line flags (`--production`, `--serve`)
-2. **Extract Icons** - Extract SVG icons from react-icons package (once)
-3. **Clean Dist** - Remove old build artifacts (preserves icons)
+2. **Clean Dist** - Remove old build artifacts (only on production)
+3. **Extract Icons** - Pack the SVG icons of react-icons in `src/gen/icons.pack`, embedded in the app (once)
 4. **Discover Entry Points** - Find all application entry points
 5. **Build React** - Bundle React/Preact applications
 6. **Build Svelte** - Bundle Svelte applications
@@ -76,7 +77,8 @@ Defined in `config.ts`:
 
 - `DEV_SERVER_PORT` - Development server port (3579)
 - `DIST_DIR` - Output directory (./dist)
-- `ICONS_DIR` - Icons directory (./dist/icons)
+- `ICONS_DIR` - Icons directory of the dev server (./dist/icons)
+- `ICONS_PACK` - All the icons in a single file, embedded in the app (./src/gen/icons.pack)
 - `UI_DIR` - UI source directory (src/ui)
 
 ## Custom Plugins

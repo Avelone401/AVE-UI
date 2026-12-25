@@ -1,7 +1,7 @@
 {
-  "name": "seelen-ui",
-  "version": "2.9.0",
-  "description": "Seelen UI Project",
+  "name": "ave-ui",
+  "version": "0.1.9",
+  "description": "AVE UI Project",
   "type": "module",
   "workspaces": [
     "libs/core"
@@ -11,7 +11,7 @@
     "tauri": "tauri",
     "build:ui": "tsx scripts/build.ts",
     "build:lib": "npm run build -w @seelen-ui/lib",
-    "test": "tsx --test \"src/ui/svelte/**/*.test.ts\" \"libs/ui/**/*.test.ts\" && npm test -w @seelen-ui/lib",
+    "test": "tsx --test \"scripts/**/*.test.ts\" \"src/ui/**/*.test.ts\" \"libs/ui/**/*.test.ts\" && npm test -w @seelen-ui/lib",
     "type-check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json && npm run type-check -w @seelen-ui/lib",
     "postinstall": "lefthook install && npm run build:lib"
   },
@@ -31,7 +31,7 @@
     "@dnd-kit/svelte": "^0.5.0",
     "@preact/compat": "^18.3.2",
     "@preact/signals": "^2.9.0",
-    "@tauri-apps/api": "^2.12.0",
+    "@tauri-apps/api": "~2.12.5",
     "@tauri-apps/cli": "^2.12.0",
     "@types/object-inspect": "^1.13.0",
     "dompurify": "^3.4.11",

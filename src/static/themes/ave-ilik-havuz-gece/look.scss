@@ -1,0 +1,51 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The night of `ave-ilik-havuz`: the lights are low and the water keeps its green.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #1b1810;
+  --ave-surface: #2a2519;
+  --ave-chrome: #231f14;
+  --ave-elevated: #342e20;
+  --ave-border: #544a32;
+  --ave-border-strong: #94835a;
+  --ave-scrollbar: #75683f;
+
+  --ave-text: #fbf1da;
+  --ave-text-secondary: #e2d5b6;
+  --ave-text-muted: #c4b692;
+
+  --ave-accent: #2f6b57;
+  --ave-accent-hover: #275a49;
+  --ave-accent-text: #86cdb4;
+  --ave-on-accent: #fff6e2;
+  --ave-mark: #5fae94;
+  --ave-progress: #5fae94;
+
+  --ave-hover: #40392a;
+  --ave-pressed: #1f1b12;
+  --ave-selected: #2c4438;
+
+  --ave-success: #a6d6a4;
+  --ave-warning: #e8c67a;
+  --ave-danger: #ffb08a;
+  --ave-danger-tint: #4b2415;
+  --ave-on-danger: #2a1006;
+
+  --ave-caption:
+    repeating-linear-gradient(90deg, #40392a 0 1px, transparent 1px 25px),
+    linear-gradient(#40392a, #40392a) 0 50% / 100% 1px no-repeat,
+    #231f14;
+  --ave-caption-text: #fbf1da;
+  --ave-caption-label: #231f14;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

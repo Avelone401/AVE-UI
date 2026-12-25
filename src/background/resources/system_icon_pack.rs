@@ -1,6 +1,6 @@
 use std::{
     path::{Path, PathBuf},
-    sync::LazyLock,
+    sync::{Arc, LazyLock},
 };
 
 use seelen_core::chrono::{DateTime, Utc};
@@ -14,6 +14,9 @@ use crate::{
     resources::{RESOURCES, ResourceManager},
     utils::constants::SEELEN_COMMON,
 };
+
+/// Icon of the files that no program opens, the shell doesn't have one for them.
+pub const FILE_ICON: &str = "file.svg";
 
 static SAVE_SYSTEM_ICON_PACK: LazyLock<slu_utils::Throttle<()>> = LazyLock::new(|| {
     slu_utils::throttle(
@@ -35,9 +38,11 @@ impl ResourceManager {
         F: FnOnce(&mut IconPack) -> T,
     {
         let mut guard = self.system_icon_pack.lock();
-        cb(guard
-            .as_mut()
-            .expect("System icon pack should always exist."))
+        cb(Arc::make_mut(
+            guard
+                .as_mut()
+                .expect("System icon pack should always exist."),
+        ))
     }
 
     fn request_save_system_icon_pack(&self) {
@@ -67,6 +72,7 @@ impl ResourceManager {
         };
 
         ensure_icon("missing.svg")?;
+        ensure_icon(FILE_ICON)?;
         ensure_icon("url.svg")?;
         ensure_icon("folder.svg")?;
         ensure_icon("desktop_light.svg")?;
@@ -175,11 +181,11 @@ impl ResourceManager {
                 ResourceText::En("Icons from Windows and Program Files".to_string());
             system_pack.metadata.internal.path = sys_icons_path.to_path_buf();
 
-            *guard = Some(system_pack);
+            *guard = Some(Arc::new(system_pack));
         }
 
         // Always sanitize default icon entries and files
-        let system_pack = guard.as_mut().expect("System icon pack should exist");
+        let system_pack = Arc::make_mut(guard.as_mut().expect("System icon pack should exist"));
         Self::sanitize_default_entries(system_pack);
         Self::sanitize_default_icons(sys_icons_path, override_icons)?;
 
@@ -222,6 +228,22 @@ impl ResourceManager {
         self.emit_icon_packs();
     }
 
+    /// Gives to an app id the icon that another app or file already has on the pack. Returns false
+    /// if there is no icon to share.
+    pub fn add_system_icon_alias(
+        &self,
+        umid: &str,
+        source_umid: Option<&str>,
+        source_path: Option<&Path>,
+    ) -> bool {
+        let added = self.with_system_pack(|pack| add_alias(pack, umid, source_umid, source_path));
+        if added {
+            self.request_save_system_icon_pack();
+            self.emit_icon_packs();
+        }
+        added
+    }
+
     pub fn add_system_file_icon(&self, origin_extension: &str, icon: Icon) {
         self.with_system_pack(|system_pack| {
             system_pack.add_entry(IconPackEntry::Shared(SharedIconPackEntry {
@@ -233,8 +255,8 @@ impl ResourceManager {
         self.emit_icon_packs();
     }
 
-    fn icon_exists(icon: &Icon) -> bool {
-        let root_path = SEELEN_COMMON.system_icon_pack_path();
+    fn icon_exists(system_pack: &IconPack, icon: &Icon) -> bool {
+        let root_path = &system_pack.metadata.internal.path;
         icon.base
             .as_ref()
             .is_some_and(|sub| root_path.join(sub).exists())
@@ -248,8 +270,13 @@ impl ResourceManager {
                     .is_some_and(|sub| root_path.join(sub).exists()))
     }
 
-    /// Internal recursive function that checks for app icon without acquiring locks
-    fn _has_app_icon(system_pack: &IconPack, umid: Option<&str>, path: Option<&Path>) -> bool {
+    /// Icon of an app and the program (or shortcut) that it was taken from.
+    /// Internal recursive function, it doesn't acquire locks.
+    fn find_app_icon<'a>(
+        system_pack: &'a IconPack,
+        umid: Option<&str>,
+        path: Option<&Path>,
+    ) -> Option<(&'a Icon, Option<&'a Path>)> {
         let lower_path = path.map(|p| p.to_string_lossy().to_lowercase());
 
         for entry in &system_pack.entries {
@@ -298,42 +325,68 @@ impl ResourceManager {
                 }
 
                 if let Some(redirect) = &entry.redirect {
-                    return Self::_has_app_icon(system_pack, None, Some(redirect))
-                        || Self::_has_shared_file_icon(system_pack, redirect);
+                    return Self::find_app_icon(system_pack, None, Some(redirect)).or_else(|| {
+                        Self::find_shared_file_icon(system_pack, redirect).map(|icon| (icon, None))
+                    });
                 }
 
                 if let Some(icon) = &entry.icon
-                    && Self::icon_exists(icon)
+                    && Self::icon_exists(system_pack, icon)
                 {
-                    return true;
+                    return Some((icon, entry.path.as_deref()));
                 }
             };
         }
 
-        false
+        None
     }
 
-    fn _has_shared_file_icon(system_pack: &IconPack, path: &Path) -> bool {
-        let Some(ext) = path.extension() else {
-            return false;
-        };
-        let extension = ext.to_string_lossy().to_lowercase();
-        system_pack.entries.iter().any(|e| match e {
-            IconPackEntry::Shared(s) => {
-                s.extension.to_lowercase() == extension && Self::icon_exists(&s.icon)
+    fn find_shared_file_icon<'a>(system_pack: &'a IconPack, path: &Path) -> Option<&'a Icon> {
+        let extension = path.extension()?.to_string_lossy().to_lowercase();
+        system_pack.entries.iter().find_map(|e| match e {
+            IconPackEntry::Shared(s)
+                if s.extension.to_lowercase() == extension
+                    && Self::icon_exists(system_pack, &s.icon) =>
+            {
+                Some(&s.icon)
             }
-            _ => false,
+            _ => None,
         })
     }
 
     /// Get icon pack by app user model id, filename or path
     pub fn has_app_icon(&self, umid: Option<&str>, path: Option<&Path>) -> bool {
-        self.with_system_pack(|system_pack| Self::_has_app_icon(system_pack, umid, path))
+        self.with_system_pack(|pack| Self::find_app_icon(pack, umid, path).is_some())
     }
 
     pub fn has_shared_file_icon(&self, path: &Path) -> bool {
-        self.with_system_pack(|system_pack| Self::_has_shared_file_icon(system_pack, path))
+        self.with_system_pack(|pack| Self::find_shared_file_icon(pack, path).is_some())
     }
+}
+
+/// see [`ResourceManager::add_system_icon_alias`]
+fn add_alias(
+    pack: &mut IconPack,
+    umid: &str,
+    source_umid: Option<&str>,
+    source_path: Option<&Path>,
+) -> bool {
+    let Some((icon, path)) = ResourceManager::find_app_icon(pack, source_umid, source_path) else {
+        return false;
+    };
+    let alias = UniqueIconPackEntry {
+        umid: Some(umid.to_owned()),
+        path: path.map(Path::to_path_buf),
+        redirect: None,
+        icon: Some(icon.clone()),
+        source_mtime: path.map(strip_icon_index).as_deref().and_then(last_edit_at),
+    };
+    // the widgets take the first entry of the app id, so an outdated one would hide this
+    pack.entries.retain(
+        |entry| !matches!(entry, IconPackEntry::Unique(e) if e.umid.as_deref() == Some(umid)),
+    );
+    pack.add_entry(IconPackEntry::Unique(alias));
+    true
 }
 
 fn last_edit_at(path: &Path) -> Option<DateTime<Utc>> {
@@ -353,4 +406,141 @@ fn strip_icon_index(path: &Path) -> std::borrow::Cow<'_, Path> {
         return std::borrow::Cow::Owned(PathBuf::from(&s[..comma]));
     }
     std::borrow::Cow::Borrowed(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pack on its own folder, which is removed at the end.
+    struct TestPack(IconPack);
+
+    impl TestPack {
+        fn new(entries: Vec<IconPackEntry>) -> Self {
+            let folder =
+                std::env::temp_dir().join(format!("ave-icon-pack-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join("spotify.webp"), "").unwrap();
+            std::fs::write(folder.join("console.webp"), "").unwrap();
+
+            let mut pack = IconPack::default();
+            pack.metadata.internal.path = folder;
+            pack.entries = entries;
+            Self(pack)
+        }
+
+        fn has_icon(&self, umid: &str) -> bool {
+            ResourceManager::find_app_icon(&self.0, Some(umid), None).is_some()
+        }
+
+        /// File of the icon shown for an app id, looked up as the widgets do.
+        fn icon_of(&self, umid: &str) -> Option<&str> {
+            self.0.entries.iter().find_map(|entry| match entry {
+                IconPackEntry::Unique(e) if e.umid.as_deref() == Some(umid) => {
+                    e.icon.as_ref()?.base.as_deref()
+                }
+                _ => None,
+            })
+        }
+    }
+
+    impl Drop for TestPack {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0.metadata.internal.path);
+        }
+    }
+
+    fn icon(file: &str) -> Icon {
+        Icon {
+            base: Some(file.to_owned()),
+            ..Default::default()
+        }
+    }
+
+    fn app(umid: Option<&str>, path: &str, icon: Icon) -> IconPackEntry {
+        IconPackEntry::Unique(UniqueIconPackEntry {
+            umid: umid.map(str::to_owned),
+            path: Some(PathBuf::from(path)),
+            redirect: None,
+            icon: Some(icon),
+            source_mtime: None,
+        })
+    }
+
+    fn shortcut(path: &str, target: &str) -> IconPackEntry {
+        IconPackEntry::Unique(UniqueIconPackEntry {
+            umid: None,
+            path: Some(PathBuf::from(path)),
+            redirect: Some(PathBuf::from(target)),
+            icon: None,
+            source_mtime: None,
+        })
+    }
+
+    #[test]
+    fn an_app_id_gets_the_icon_of_the_shortcut_of_its_program() {
+        let mut pack = TestPack::new(vec![
+            shortcut(r"C:\Start Menu\Spotify.lnk", r"C:\Spotify\Spotify.exe"),
+            app(None, r"C:\Spotify\Spotify.exe", icon("spotify.webp")),
+        ]);
+        assert!(!pack.has_icon("Spotify.exe"));
+
+        let source = Path::new(r"C:\Start Menu\Spotify.lnk");
+        assert!(add_alias(&mut pack.0, "Spotify.exe", None, Some(source)));
+
+        assert!(pack.has_icon("Spotify.exe"));
+        assert_eq!(pack.icon_of("Spotify.exe"), Some("spotify.webp"));
+        assert_eq!(pack.0.entries.len(), 3, "the other entries stay");
+    }
+
+    #[test]
+    fn an_app_id_gets_the_icon_of_another_app() {
+        let mut pack = TestPack::new(vec![app(
+            Some("Family!Spotify"),
+            r"C:\Spotify\Spotify.exe",
+            icon("spotify.webp"),
+        )]);
+        assert!(add_alias(
+            &mut pack.0,
+            "Family!Toasts",
+            Some("Family!Spotify"),
+            None
+        ));
+        assert_eq!(pack.icon_of("Family!Toasts"), Some("spotify.webp"));
+        assert_eq!(pack.icon_of("Family!Spotify"), Some("spotify.webp"));
+    }
+
+    #[test]
+    fn an_app_id_gets_the_icon_of_a_kind_of_files() {
+        let mut pack = TestPack::new(vec![
+            shortcut(r"C:\Start Menu\Services.lnk", r"C:\Windows\services.msc"),
+            IconPackEntry::Shared(SharedIconPackEntry {
+                extension: "msc".to_owned(),
+                icon: icon("console.webp"),
+            }),
+        ]);
+        let source = Path::new(r"C:\Start Menu\Services.lnk");
+        assert!(add_alias(&mut pack.0, "Services", None, Some(source)));
+        assert_eq!(pack.icon_of("Services"), Some("console.webp"));
+    }
+
+    #[test]
+    fn an_outdated_icon_of_the_app_id_does_not_hide_the_new_one() {
+        let mut pack = TestPack::new(vec![
+            app(Some("Spotify"), r"C:\Old\Spotify.exe", icon("deleted.webp")),
+            app(None, r"C:\Spotify\Spotify.exe", icon("spotify.webp")),
+        ]);
+        let source = Path::new(r"C:\Spotify\Spotify.exe");
+        assert!(add_alias(&mut pack.0, "Spotify", None, Some(source)));
+        assert_eq!(pack.icon_of("Spotify"), Some("spotify.webp"));
+    }
+
+    #[test]
+    fn nothing_is_shared_from_an_app_without_icon() {
+        let mut pack = TestPack::new(vec![app(None, r"C:\App\app.exe", icon("deleted.webp"))]);
+        let source = Path::new(r"C:\App\app.exe");
+        assert!(!add_alias(&mut pack.0, "App", None, Some(source)));
+        assert!(!pack.has_icon("App"));
+        assert_eq!(pack.0.entries.len(), 1);
+    }
 }

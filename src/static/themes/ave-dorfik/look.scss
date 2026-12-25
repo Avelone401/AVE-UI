@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The brick and the orange buttons of the web of 2006.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #f1e3da;
+  --ave-surface: #faf5f2;
+  --ave-chrome: #f5ebe5;
+  --ave-elevated: #fdfbf9;
+  --ave-border: #d6b6a4;
+  --ave-border-strong: #ab7454;
+  --ave-scrollbar: #c2957a;
+
+  --ave-text: #3d200f;
+  --ave-text-secondary: #60341b;
+  --ave-text-muted: #68422b;
+
+  --ave-accent: #b34a0c;
+  --ave-accent-fill: linear-gradient(180deg, #c1500d, #b34a0c 50%, #8a3606 51%, #c1500d);
+  --ave-accent-hover: #8a3606;
+  --ave-accent-text: #873809;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #e8861c;
+
+  --ave-hover: #f0e0d6;
+  --ave-pressed: #e6ccbc;
+  --ave-selected: #f5ebe5;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #f7eee9 48%, #f1e3da 52%, #f9f4f0);
+  --ave-button: linear-gradient(180deg, #ffffff, #f5ebe5 50%, #eeddd3 51%, #f8f1ed);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

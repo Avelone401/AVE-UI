@@ -2,9 +2,12 @@ use seelen_core::{
     rect::Rect,
     system_state::{WindowHandle, WindowState},
 };
-use windows::Win32::UI::WindowsAndMessaging::{
-    SHOW_WINDOW_CMD, SW_FORCEMINIMIZE, SW_HIDE, SW_MAXIMIZE, SW_MINIMIZE, SW_NORMAL, SW_RESTORE,
-    SW_SHOW, SW_SHOWNOACTIVATE,
+use windows::Win32::{
+    Foundation::RECT,
+    UI::WindowsAndMessaging::{
+        SHOW_WINDOW_CMD, SW_FORCEMINIMIZE, SW_HIDE, SW_MAXIMIZE, SW_MINIMIZE, SW_NORMAL,
+        SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE,
+    },
 };
 
 use crate::{
@@ -41,6 +44,19 @@ impl WindowPositioningSystem for WindowsWindowPositioning {
             rect.right - rect.left,
             rect.bottom - rect.top,
         )
+    }
+
+    fn set_rect_behind_maximized(&self, window: WindowHandle, rect: &Rect) -> Result<()> {
+        slu_utils::windows::set_rect_behind_maximized(
+            window,
+            RECT {
+                left: rect.left,
+                top: rect.top,
+                right: rect.right,
+                bottom: rect.bottom,
+            },
+        )?;
+        Ok(())
     }
 
     fn set_foreground(&self, window: WindowHandle) -> Result<()> {

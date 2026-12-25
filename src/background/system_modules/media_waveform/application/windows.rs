@@ -138,12 +138,6 @@ impl LoopbackCapture for WasapiLoopback {
         }
         Ok(total_frames)
     }
-
-    fn drain(&mut self) {
-        while let Some((_, num_frames, _)) = self.next_packet() {
-            let _ = unsafe { self.capture_client.ReleaseBuffer(num_frames) };
-        }
-    }
 }
 
 impl Drop for WasapiLoopback {

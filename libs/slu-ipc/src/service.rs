@@ -11,6 +11,7 @@ use crate::{
     },
     domain::IpcSystem,
     error::Result,
+    identity,
     messages::{IpcResponse, SvcAction},
 };
 
@@ -28,7 +29,7 @@ impl IPC for ServiceIpc {
 impl ServiceIpc {
     /// Constructs the endpoint path for a specific session ID
     pub fn path_with_session(session_id: u32) -> String {
-        Platform::endpoint("seelen-ui-service", session_id)
+        Platform::endpoint(identity::SERVICE_PIPE, session_id)
     }
 }
 

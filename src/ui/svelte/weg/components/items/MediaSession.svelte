@@ -18,6 +18,9 @@
 
   let { item }: Props = $props();
 
+  /** The title and the buttons don't fit one above the other in smaller items. */
+  const TWO_ROWS_MIN_SIZE = 37;
+
   const MAX_LUMINANCE = 210;
   const MIN_LUMINANCE = 40;
   const BRIGHTNESS_MULTIPLIER = 1.5;
@@ -58,6 +61,7 @@
   id={item.id}
   role="group"
   class="weg-item weg-item-large media-session-container"
+  class:media-session-compact={settingsState.itemSize < TWO_ROWS_MIN_SIZE}
   data-tooltip={tooltip}
   data-tooltip-origin-y={settingsState.tooltipOrigin.y}
   data-tooltip-origin-x={settingsState.tooltipOrigin.x}
@@ -205,6 +209,36 @@
         flex-direction: column;
         gap: 12px;
       }
+    }
+  }
+
+  /* title and buttons side by side */
+  :global(.horizontal) .media-session-compact {
+    :global(.media-session-app-icon) {
+      width: 10px;
+      right: 2px;
+      bottom: 2px;
+    }
+
+    .media-session-info {
+      flex-direction: row;
+      gap: 6px;
+      padding: 0 6px 0 8px;
+    }
+
+    .media-session-title {
+      flex: 1;
+      margin: 0;
+      letter-spacing: normal;
+      font-size: 0.75rem;
+
+      &.media-session-title-default {
+        white-space: nowrap;
+      }
+    }
+
+    .media-session-actions {
+      flex-shrink: 0;
     }
   }
 </style>

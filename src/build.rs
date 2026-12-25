@@ -1,9 +1,31 @@
-use std::{fs::create_dir, path::PathBuf};
+use std::path::{Path, PathBuf};
 
-use slu_utils::{checksums::CheckSums, signature::sign_minisign};
+use slu_utils::{brand::apply_brand, checksums::CheckSums, signature::sign_minisign};
+
+/// Private key (and its password) that signs the checksums of the bundled files.
+const PRIVATE_KEY_ENV: &str = "TAURI_SIGNING_PRIVATE_KEY";
+const PRIVATE_KEY_PASSWORD_ENV: &str = "TAURI_SIGNING_PRIVATE_KEY_PASSWORD";
+/// Public key embedded in the app, see `utils/integrity/checksums.rs`.
+const PUBLIC_KEY_ENV: &str = "AVE_UI_PUBLIC_KEY";
+
+const TRANSLATIONS: &str = "background/i18n";
+/// Read by the `i18n!` macro of the app.
+const BRANDED_TRANSLATIONS: &str = "gen/i18n";
+
+/// Made while building the interface, embedded by `background/ui_icons.rs`.
+const ICONS_PACK: &str = "gen/icons.pack";
 
 fn main() {
-    let _ = create_dir("gen");
+    // also covers the files added to the folder, tauri only watches the ones that already exist
+    println!("cargo:rerun-if-changed=static");
+    println!("cargo:rerun-if-changed={TRANSLATIONS}");
+    write_branded_translations();
+
+    // enough to compile and test the app, not to give it to someone
+    if !Path::new(ICONS_PACK).exists() {
+        std::fs::write(ICONS_PACK, []).unwrap();
+        println!("cargo:warning=The interface has to be built first, the app won't have its icons");
+    }
 
     let mut checksums = CheckSums::new();
     read_folder_recursive(PathBuf::from("static"), &mut |path| {
@@ -14,17 +36,19 @@ fn main() {
     let sums_path = target_dir.join("SHA256SUMS");
     checksums.write(&sums_path).unwrap();
 
-    if !cfg!(debug_assertions) {
-        sign_sha256sums(&sums_path);
-    } else {
-        std::fs::write(
-            sums_path.with_extension("sig"),
-            "NOT SIGNED NEEDED FOR DEBUG",
-        )
-        .unwrap();
-    }
+    sign_sha256sums(&sums_path);
 
     tauri_build::build();
+}
+
+/// The translations keep the name of the original project, see `slu_utils::brand`.
+fn write_branded_translations() {
+    std::fs::create_dir_all(BRANDED_TRANSLATIONS).unwrap();
+    read_folder_recursive(PathBuf::from(TRANSLATIONS), &mut |path| {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let target = Path::new(BRANDED_TRANSLATIONS).join(path.file_name().unwrap());
+        std::fs::write(target, apply_brand(&text)).unwrap();
+    });
 }
 
 fn target_dir() -> PathBuf {
@@ -55,15 +79,29 @@ where
     }
 }
 
-fn sign_sha256sums(path: &PathBuf) {
-    let key_base64 =
-        std::env::var("TAURI_SIGNING_PRIVATE_KEY").expect("TAURI_SIGNING_PRIVATE_KEY missing");
-    let password = std::env::var("TAURI_SIGNING_PRIVATE_KEY_PASSWORD")
-        .expect("TAURI_SIGNING_PRIVATE_KEY_PASSWORD missing");
-
-    let data = std::fs::read(path).expect("Failed to read SHA256SUMS file");
-    let signature = sign_minisign(&data, &key_base64, password).expect("Failed to sign data");
+/// Signing is optional: without keys the app only compares the checksums. Defining just the public
+/// key would build an app that refuses to open, so that fails here.
+fn sign_sha256sums(path: &Path) {
+    for name in [PRIVATE_KEY_ENV, PRIVATE_KEY_PASSWORD_ENV, PUBLIC_KEY_ENV] {
+        println!("cargo:rerun-if-env-changed={name}");
+    }
 
     let sig_path = path.with_extension("sig");
+    let Some(private_key) = non_empty_env(PRIVATE_KEY_ENV) else {
+        assert!(
+            non_empty_env(PUBLIC_KEY_ENV).is_none(),
+            "{PUBLIC_KEY_ENV} needs {PRIVATE_KEY_ENV}"
+        );
+        std::fs::write(&sig_path, "NOT SIGNED").expect("Failed to write signature");
+        return;
+    };
+
+    let password = std::env::var(PRIVATE_KEY_PASSWORD_ENV).unwrap_or_default();
+    let data = std::fs::read(path).expect("Failed to read SHA256SUMS file");
+    let signature = sign_minisign(&data, &private_key, password).expect("Failed to sign data");
     std::fs::write(&sig_path, signature).expect("Failed to write signature");
+}
+
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|value| !value.is_empty())
 }

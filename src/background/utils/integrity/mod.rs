@@ -10,12 +10,10 @@ pub use checksums::*;
 pub use webview::*;
 
 use itertools::Itertools;
+use slu_ipc::identity::APP_NAME;
 use tauri_plugin_dialog::DialogExt;
 
-use crate::{
-    error::Result,
-    platform::{info::get_install_info, shell},
-};
+use crate::platform::info::get_install_info;
 
 #[derive(Debug)]
 pub enum IntegrityError {
@@ -32,7 +30,7 @@ pub fn print_initial_information() {
     let sys_locale = seelen_core::state::Settings::get_system_locale();
 
     log::info!(
-        "───────────────────── Starting Seelen UI v{version} ─────────────────────"
+        "───────────────────── Starting {APP_NAME} v{version} ─────────────────────"
     );
 
     log::info!("Arguments        : {:?}", std::env::args().collect_vec());
@@ -56,11 +54,6 @@ pub fn print_initial_information() {
     log::info!("Installation     : {:#?}", get_install_info());
 }
 
-pub fn restart_as_appx() -> Result<!> {
-    shell::open(r"shell:AppsFolder\Seelen.SeelenUI_p6yyn03m1894e!App")?;
-    std::process::exit(0);
-}
-
 /// Warns the user when the app was explicitly started with administrator rights.
 pub fn warn_if_elevated(app: &tauri::AppHandle) {
     if imp::is_elevated() {
@@ -72,7 +65,12 @@ pub fn warn_if_elevated(app: &tauri::AppHandle) {
     }
 }
 
-/// Another Seelen UI instance is already running in the current OS user session.
+/// Another AVE UI instance is already running in the current OS user session.
 pub fn is_already_running() -> bool {
     imp::is_already_running()
+}
+
+/// Seelen UI, or its service, is running in the current OS user session.
+pub fn is_seelen_running() -> bool {
+    imp::is_seelen_running()
 }

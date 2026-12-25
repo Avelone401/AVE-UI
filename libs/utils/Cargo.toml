@@ -9,6 +9,9 @@ minisign = { workspace = true }
 sha2 = { workspace = true }
 base64 = { workspace = true }
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
 [target.'cfg(windows)'.dependencies]
 log = { workspace = true }
 crossbeam-channel = { workspace = true }
@@ -21,6 +24,9 @@ windows = { workspace = true, features = [
   "Win32_UI_Shell",
   "Win32_System_Threading",
 ] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Security"] }
 
 [lints]
 workspace = true

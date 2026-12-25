@@ -30,7 +30,7 @@ async function main() {
   if (args.isProd) {
     cleanDist();
   }
-  await extractIcons();
+  await extractIcons(args.isProd);
 
   // Step 3: Discover entry points
   const entryPoints = discoverEntryPoints();

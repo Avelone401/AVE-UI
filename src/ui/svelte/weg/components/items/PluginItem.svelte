@@ -5,6 +5,7 @@
   import { t } from "../../i18n/index.ts";
   import { getEditCustomIconEntry, getEmptyTrashBinEntry, getMenuForItem } from "../../generalMenu.ts";
   import { evalActionSanboxed, triggerWidget } from "../../pluginEval.svelte.ts";
+  import { percent } from "libs/ui/svelte/utils/i18n.ts";
   import { resolveScopes } from "libs/ui/svelte/utils/scopes.svelte.ts";
   import { prefersDarkColorScheme } from "libs/ui/svelte/runes/DarkMode.svelte.ts";
   import { SpecificIcon } from "libs/ui/svelte/components/Icon/index.ts";
@@ -33,7 +34,7 @@
   let userSourceName = $derived.by(() => {
     const allByWidget = settingsState.allByWidget;
     const userMenuConfig = allByWidget["@seelen/user-menu" as WidgetId];
-    return userMenuConfig?.displayNameSource as string;
+    return userMenuConfig?.displayNameSource as string | undefined;
   });
 
   const scopeResult = $derived(resolveScopes(payload.scopes, { userSourceName }));
@@ -42,6 +43,7 @@
     position: settingsState.position, // @deprecated remove after v3
     dock: { position: settingsState.position },
     t: (...args: [string, Record<string, string>]) => $t(...args),
+    formatPercent: (value: number) => $percent(value),
   });
 
   const renderExec = $derived(compileSandboxed(payload.render));

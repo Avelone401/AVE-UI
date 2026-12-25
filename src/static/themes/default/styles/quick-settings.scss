@@ -35,9 +35,15 @@
 
   .quick-settings-item {
     display: grid;
-    grid-template-columns: 30px 1fr 30px;
+    grid-template-columns: 30px 1fr minmax(42px, auto);
     align-items: center;
     gap: var(--spacing-xs);
+
+    .quick-settings-percentage {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
   }
 
   .quick-settings-footer {

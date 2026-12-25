@@ -8,7 +8,7 @@ plugin:
   scopes:
     - Media
   render: !include dock_plugin.js
-  tooltip: 'return ["Volume: ", (volume * 100).toFixed(0), "%"]'
+  tooltip: 'return [t("modules.volume"), ": ", formatPercent(volume * 100)]'
   onClick: |-
     trigger("@seelen/media-popup");
   onWheelUp: |-

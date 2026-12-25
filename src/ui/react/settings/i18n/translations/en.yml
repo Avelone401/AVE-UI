@@ -84,6 +84,10 @@ devtools:
   icons: Cached Icons
   install_folder: Installation Folder
   load: Load
+  monitor_patch: Changes for this monitor
+  raw_config: Raw settings
+  root_config: Raw general settings
+  select_settings_file: Select settings file
   settings_file: Settings File
   shared_components: SLU Standard Components
   simulate_dialog:
@@ -125,11 +129,13 @@ extras:
   backup_never_synced: Never synced
   backup_sync: Sync settings to cloud
   backup_sync_description: Automatically back up and restore your settings via the cloud.
+  based_on: Based on {{name}}
   clear_icons: Clear System Icons Cache
   clear_icons_tooltip: A restart could be required to fully take effect on all widgets
   discord_rpc: Discord rich presence
   discord_rpc_description: Show everyone you've got style!
   exit: Quit/Exit
+  license: Free software under the {{license}} license. It comes with no warranty.
   relaunch: Relaunch
   streaming_mode: Streaming Mode
   streaming_mode_description: >-
@@ -142,6 +148,9 @@ extras:
     automatically updated with Windows updates.
 general:
   accent_color: Accent color
+  clock: Clock
+  clock_12h: 12 hours (03:30 PM)
+  clock_24h: 24 hours (15:30)
   date_format: Date format
   date_format_how_to: How to write a date format?
   hardware_acceleration: Hardware acceleration
@@ -173,17 +182,32 @@ general:
     network, and disk activity. A smaller number means more frequent updates,
     but slightly higher resource usage.
   saturday: Saturday
+  seconds_on_hover: Show the seconds while the mouse is over the clock
+  seconds_on_hover_description: >-
+    They are only counted meanwhile. The counter stops when the mouse leaves,
+    so it adds no work to the computer.
   start_of_week: Start of week
   startup: Run on startup?
   sunday: Sunday
+  game_mode: Game Mode
+  game_mode_description: >-
+    Disables animations, pauses wallpaper rotation and window previews, silences
+    notifications, and frees unused memory.
   suspend_on_game_mode: Suspend widgets on Game Mode
   suspend_on_game_mode_description: >-
-    When Windows Game Mode is active, all widget webviews are destroyed to free
-    CPU and memory for the game. Widgets are automatically restored when Game
-    Mode ends.
+    When Windows Game Mode or a fullscreen game is active, widget webviews are
+    closed to free CPU and memory for the game. Widgets are automatically
+    restored when you leave the game.
   theme:
     available: Available Themes
     selected: Active Themes
+  theme_color: Theme color
+  theme_color_custom: A color I choose
+  theme_color_description: >-
+    The buttons, sliders and selected items have this color. If you choose your
+    own color or the wallpaper, the accent color of Windows changes too.
+  theme_color_theme: Its own color
+  theme_color_wallpaper: From the wallpaper
 global: Global
 header:
   labels:
@@ -191,6 +215,7 @@ header:
     developer: For developers
     extras: Extras
     general: General
+    helpers: Helper programs
     home: Home
     iconpack: Icon Packs
     monitors: Monitors
@@ -205,6 +230,55 @@ header:
     virtual_desk: Virtual Desktops
     wallpaper: Wallpapers
     widget: Widgets
+helpers:
+  actions:
+    brightness_down: Lower the brightness
+    brightness_up: Raise the brightness
+    capture_region: Capture a region
+    free_memory: Free memory
+    open: Open the program
+  add: Add a program
+  add_description: It is started from the right-click menu of the toolbar and of the dock.
+  add_to_menu: Add to the menu
+  added: Programs on the menu
+  args: Arguments
+  args_description: Optional. They tell the program what to do when it starts.
+  discord:
+    application_id: Application ID
+    application_id_description: "Discord only shows the voice channel to an application registered on your own account. You just have to register it once, for free:"
+    connect: Connect
+    connection: Connection
+    states:
+      asking: Give the permission on the window opened by Discord.
+      closed: Discord is closed or it is not ready yet. It connects by itself when it opens.
+      connected: Connected.
+      no_application: Not configured. Write the application ID below and save.
+      no_permission: Discord didn't give its permission yet. Press Connect, then allow it on the window opened by Discord.
+      refused: "Discord didn't allow it: {{reason}}"
+      unknown_application: Discord doesn't know this ID. Copy the Application ID again.
+    step_copy: Paste here the Application ID of the General Information page. The Client Secret is not needed, don't give it to anybody.
+    step_create: On the site of Discord press New Application and name it AVE UI.
+    step_oauth: On the OAuth2 page turn on Public Client, add http://localhost to the Redirects and save.
+    title: Discord voice channel
+  elevated: Run as administrator
+  elevated_description: Windows asks for permission every time.
+  known:
+    brightness: Changes the brightness of external monitors.
+    disk: Shows what takes up the space on the disk.
+    memory: Frees memory, on its own too if you want.
+    screenshot: Captures and records the screen.
+    search: Finds any file as you type.
+    uninstall: Uninstalls programs along with what they leave behind.
+  memory: Free unused memory
+  memory_description: Takes back the memory that the programs keep without using it. They can be slower for a moment, so don't do it while playing.
+  memory_failed: "It couldn't be freed: {{error}}"
+  memory_free: Free
+  memory_freed: "{{amount}} GB freed."
+  name: Name
+  open_site: Open its website
+  pick_file: Select a file...
+  suggested: Programs that you can add to the menu
+  try: Try it
 home:
   new_resources: New Resources
 inherit: Inherit
@@ -215,6 +289,7 @@ loading: Loading...
 miscellaneous: Miscellaneous
 monitors_configurations:
   label: Monitor {{index}}
+  resolution: Resolution
 more: More
 'no': 'No'
 open: Open
@@ -226,6 +301,8 @@ reset_to_default: Reset to default value
 resources:
   affected_widgets: Affected Widgets
   app_outdated: This resource requires a newer version of Seelen UI to work properly.
+  check_updates: Check for updates
+  check_updates_failed: Couldn't check for updates.
   coming_soon: Coming Soon
   corrupted_wallpaper: Failed to extract thumbnail - corrupted or unsupported video format
   delete: Delete Resource
@@ -234,12 +311,15 @@ resources:
   high_impact: High impact on performance
   import_wallpapers: Import local wallpapers
   included_plugins: Included Plugins
+  load_from_file: Load from file
+  load_from_file_description: Adds a theme, plugin or widget downloaded as a .slu file.
   modified: Modified
   open_folder: Open resource folder
   outdated: >-
     This resource was designed for an older version of Seelen UI and might not
     work properly.
   see_on_website: See on website
+  up_to_date: Everything is up to date.
   update_now: Update
   updates_available: Updates Available
   updates_available_description: The following resources have updates available.
@@ -249,6 +329,7 @@ review_request:
   title: Enjoying Seelen UI?
 save: Save
 save_and_restart: Save & Restart
+save_error: The settings could not be saved
 search: Search
 security:
   empty: No widget permissions have been allowed or denied yet.
@@ -259,6 +340,7 @@ security:
     open_file: Open files
     run: Run programs
 see_more: See More
+select_file: Select a file...
 session:
   logout: Sign Out
   plan: Plan
@@ -301,6 +383,13 @@ sides:
   right: Right
   top: Top
 toolbar:
+  native: Native Rust bar (Experimental)
+  native_description: >-
+    AVE UI draws the thin bar itself instead of the web engine, which takes less
+    memory. It works with separate bars and the AVE themes. Still missing: tray
+    icons, Discord buttons, freeing memory and changing the volume with the
+    wheel don't respond. If it crashes at the start, the next one uses the web bar.
+  merged: The toolbar is merged with the dock, these settings are used again when you split them
   auto_hide: Auto Hide
   auto_hide_touch_disabled: Auto hide is not available on touch screen devices
   delay_to_hide: Delay to hide
@@ -312,6 +401,29 @@ toolbar:
     never: Never
     on_overlap: On overlap
   item_size: Item Size
+  items:
+    add: Add
+    add_placeholder: Choose an item to add
+    available_title: Available items
+    compact_short: Compact
+    custom_item: Custom item
+    empty: No items here
+    full_short: Full
+    hint_when_discord: Shown while Discord is open
+    hint_when_playing: Shown while media is playing
+    move_down: Move down
+    move_up: Move up
+    remove: Remove
+    restore: Reset
+    search_placeholder: Search items...
+    status_title: Status items on the bar
+    title: Bar items
+    use_compact: Switch to compact view
+    use_full: Switch to full view
+    zone:
+      center: Center
+      left: Left
+      right: Right
   label: Toolbar
   margin: Margin Size
   padding: Padding Size
@@ -324,6 +436,10 @@ update:
 wall:
   blur: Blur
   cancel: Cancel
+  change_from_desktop: Change it from the desktop
+  change_from_desktop_description: >-
+    Double click on an empty spot of the desktop, or choose it on the right
+    click menu of the desktop, to go to the next wallpaper.
   close: Close
   collection_name: Collection Name
   collections: Collections
@@ -348,6 +464,13 @@ wall:
   generating_thumbnails: Generating Wallpaper Thumbnails
   hours: hours
   interval: Change wallpaper every
+  managed_by_system: >-
+    Windows is managing the wallpaper now, this list is only used while Seelen
+    UI manages it.
+  manager: Wallpaper managed by
+  manager_description: >-
+    Windows uses its own wallpaper and slideshow. Seelen UI also plays videos
+    and works with collections.
   minutes: minutes
   monitor_collection: Monitor Collection
   multimonitor_behaviour: Multimonitor Behaviour
@@ -373,9 +496,13 @@ wall:
   seconds: seconds
   select_collection: Select Collection
   show_paused_message: Show paused message
+  system_settings: Pictures, interval and order
+  system_settings_description: They are chosen on the background page of Windows.
   thumbnail_generation_complete: Thumbnail Generation Complete
   thumbnail_generation_finished: Thumbnail generation has finished successfully
-  use_accent_color: Use wallpaper accent color
+  use_accent_color: Take the color of the theme from the wallpaper
+  use_accent_color_description: >-
+    The accent color of the theme and of Windows changes with the wallpaper.
   wallpaper_collection: Wallpaper Collection
   wallpaper_settings: Wallpaper Settings
   wallpapers: Wallpapers
@@ -389,6 +516,11 @@ weg:
   dock_side: Position
   filtering: Item Filtering
   gap: Gap
+  hidden:
+    description: >-
+      It stays hidden until you bring it back: from here, with its shortcut or
+      with the arrow that appears when the mouse touches that edge of the screen
+    label: Hide the dock
   hide_mode:
     always: Always
     never: Never
@@ -432,6 +564,12 @@ weg:
     while_flashing: While it flashes
   show_end_task: Show end task in taskbar
   show_on_shell_focus: Show when the start menu or desktop is focused
+  single_bar:
+    description: >-
+      One bar as wide as the screen, with the apps and the items of the toolbar:
+      the user menu, the volume, the notifications, the clock...
+    label: Merge with the toolbar
+    only_horizontal: Only for a dock on the top or on the bottom of the screen
   width: Width
 welcome:
   give_a_review: Give a Review

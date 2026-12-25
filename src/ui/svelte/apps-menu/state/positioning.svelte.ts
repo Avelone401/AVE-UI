@@ -73,6 +73,12 @@ export async function onTriggered(cursorPosition?: { x: number; y: number } | nu
   globalState.view = globalState.defaultView;
   globalState.version++; // trigger reactive updates
 
+  // Windows also moves hidden windows when a monitor is connected or rearranged, and the effect
+  // above only runs when the target monitor changes: the last position can't be trusted.
+  if (monitorToShow) {
+    await placeCenteredToMonitor(monitorToShow);
+  }
+
   await Widget.self.show();
   await Widget.self.focus();
 }

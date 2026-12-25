@@ -1,0 +1,50 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The rooms behind the warm pool: stale yellow wallpaper, square corners and still, dark water.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #d2c377;
+  --ave-surface: #e9dd98;
+  --ave-chrome: #dfd188;
+  --ave-elevated: #efe4a6;
+  --ave-border: #b5a452;
+  --ave-border-strong: #75682a;
+  --ave-scrollbar: #93843e;
+
+  --ave-text: #28220c;
+  --ave-text-secondary: #463d17;
+  --ave-text-muted: #554b1d;
+
+  --ave-accent: #33301a;
+  --ave-accent-hover: #25230f;
+  --ave-accent-text: #3b3714;
+  --ave-on-accent: #fff6cf;
+  --ave-progress: #524c26;
+
+  --ave-hover: #dccd80;
+  --ave-pressed: #c9b965;
+  --ave-selected: #d8ca7c;
+
+  --ave-success: #1f5024;
+  --ave-warning: #5c3c00;
+  --ave-danger: #7e2409;
+  --ave-danger-tint: #eccb98;
+
+  --ave-input: #f6eebd;
+
+  --ave-caption: repeating-linear-gradient(90deg, #d5c676 0 2px, transparent 2px 14px), #dfd188;
+  --ave-caption-text: #28220c;
+  --ave-caption-label: #dfd188;
+
+  --ave-round: 0;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

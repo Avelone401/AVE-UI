@@ -10,36 +10,16 @@ function updateCargoVersion(filePath: string, version: string): void {
   fs.writeFileSync(filePath, content);
 }
 
-const IGNORED_DIRS = new Set(["node_modules", "target", ".git", "dist"]);
-
-function findCargoTomls(dir: string, results: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (!IGNORED_DIRS.has(entry.name)) {
-        findCargoTomls(`${dir}/${entry.name}`, results);
-      }
-      continue;
-    }
-    if (entry.name === "Cargo.toml") {
-      results.push(`${dir}/${entry.name}`);
-    }
-  }
-  return results;
-}
+/**
+ * Crates with the version of the app. The ones in `libs` (and `@seelen-ui/lib`) keep the version of
+ * Seelen UI that AVE UI is compatible with, it only changes when its code is merged.
+ */
+const APP_CARGO_TOMLS = ["src/Cargo.toml", "src/hook_dll/Cargo.toml"];
 
 function updateAllCargoVersions(version: string): void {
-  for (const cargoToml of findCargoTomls(".")) {
-    const content = fs.readFileSync(cargoToml, "utf-8");
-    if (/^version\s*=\s*".*"/m.test(content)) {
-      updateCargoVersion(cargoToml, version);
-    }
+  for (const cargoToml of APP_CARGO_TOMLS) {
+    updateCargoVersion(cargoToml, version);
   }
-}
-
-function updateJsonVersion(filePath: string, version: string): void {
-  const json = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-  json.version = version;
-  fs.writeFileSync(filePath, JSON.stringify(json, null, 2) + "\n");
 }
 
 function updateChangelog(version: string, forceUpdate = false): void {
@@ -73,10 +53,9 @@ function createGitTag(tag: string): void {
 }
 
 function updateAllVersions(version: string, skipLockfiles = false): void {
-  // Update all crate versions (workspace root + every member Cargo.toml)
+  // Update the crate versions of the app
   console.log("Updating Cargo.toml versions...");
   updateAllCargoVersions(version);
-  updateJsonVersion("./libs/core/package.json", version);
   console.log("✓ Cargo.toml versions updated");
 
   // Update app versions

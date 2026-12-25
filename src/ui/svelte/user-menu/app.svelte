@@ -2,6 +2,7 @@
   import { globalState } from "./state/mod.svelte";
   import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
+  import { withAvailableHeight } from "libs/ui/svelte/utils/availableHeight.ts";
   import { t } from "./i18n";
   import UserProfile from "./components/UserProfile.svelte";
   import UserFolder from "./components/UserFolder.svelte";
@@ -21,7 +22,7 @@
   }
 </script>
 
-<div class="slu-std-popover user-popup">
+<div class="slu-std-popover user-popup" {@attach withAvailableHeight}>
   <UserProfile user={globalState.user} />
 
   <hr />

@@ -1,0 +1,49 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The night of `ave-teknozen`.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #0b1111;
+  --ave-surface: #141f1f;
+  --ave-chrome: #101918;
+  --ave-elevated: #1b2a29;
+  --ave-border: #364f4e;
+  --ave-border-strong: #658a89;
+  --ave-scrollbar: #52706f;
+
+  --ave-text: #eff5f5;
+  --ave-text-secondary: #cadddd;
+  --ave-text-muted: #aac5c4;
+
+  --ave-accent: #1c7674;
+  --ave-accent-fill: linear-gradient(180deg, #1e807e, #1c7674 50%, #125856 51%, #1c7674);
+  --ave-accent-hover: #125856;
+  --ave-accent-text: #73dedb;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #73dedb;
+  --ave-progress: #6fe0d4;
+
+  --ave-hover: #243837;
+  --ave-pressed: #0e1615;
+  --ave-selected: #204140;
+
+  --ave-success: #8fdc9c;
+  --ave-warning: #e6c679;
+  --ave-danger: #ffa08e;
+  --ave-danger-tint: #40221d;
+  --ave-on-danger: #2a0c06;
+
+  --ave-bar: linear-gradient(180deg, #2a4140, #1c2b2b 48%, #101918 52%, #182525);
+  --ave-button: linear-gradient(180deg, #324d4d, #223434 50%, #182525 51%, #223434);
+  --ave-input: #0b1111;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-art-position: center;
+}

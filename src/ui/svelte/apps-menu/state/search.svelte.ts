@@ -1,5 +1,6 @@
 import type { StartMenuItem, SystemSettingEntry } from "@seelen-ui/lib/types";
 import { Document } from "flexsearch";
+import { foldText } from "libs/ui/utils/search.ts";
 import { globalState } from "./mod.svelte";
 import { foldersAsStartMenuItems } from "./knownFolders.svelte";
 
@@ -102,15 +103,15 @@ const _searchIndex = $derived.by(() => {
     itemMap.set(id, item);
 
     if (!item.isApp) {
-      index.add({ id, display_name: item.display_name });
+      index.add({ id, display_name: foldText(item.display_name) });
       continue;
     }
 
     const path = item.path ?? "";
-    const filename = item.target ? getFileStem(item.target) : getFileStem(path);
-    const initials = getInitials(item.display_name);
+    const display_name = foldText(item.display_name);
+    const filename = foldText(getFileStem(item.target || path));
 
-    index.add({ id, display_name: item.display_name, filename, initials });
+    index.add({ id, display_name, filename, initials: getInitials(display_name) });
   }
 
   return { index, itemMap };
@@ -128,7 +129,11 @@ const _settingsIndex = $derived.by(() => {
   for (const entry of globalState.systemSettings) {
     const id = getResultKey(entry);
     itemMap.set(id, entry);
-    index.add({ id, title: entry.title, keywords: entry.keywords.join(" ") });
+    index.add({
+      id,
+      title: foldText(entry.title),
+      keywords: foldText(entry.keywords.join(" ")),
+    });
   }
 
   return { index, itemMap };
@@ -147,7 +152,7 @@ const searchedSettings = $derived.by(() => {
   }
 
   const { index, itemMap } = _settingsIndex;
-  const results = index.search(search, { limit, enrich: false });
+  const results = index.search(foldText(search), { limit, enrich: false });
 
   // title matches are returned before keyword matches
   const seen = new Set<string>();
@@ -170,7 +175,8 @@ const searchedItems = $derived.by((): SearchResult[] => {
   }
 
   const { index, itemMap } = _searchIndex;
-  const results = index.search(search, { limit: APPS_AND_FILES_LIMIT, enrich: false });
+  const query = foldText(search);
+  const results = index.search(query, { limit: APPS_AND_FILES_LIMIT, enrich: false });
 
   const seen = new Set<string>();
   const matched: SearchableItem[] = [];
@@ -185,9 +191,8 @@ const searchedItems = $derived.by((): SearchResult[] => {
   }
 
   // exact settings names first, then apps, then the rest of the items
-  const query = search.toLowerCase();
-  const exactSettings = searchedSettings.filter((s) => s.title.toLowerCase() === query);
-  const otherSettings = searchedSettings.filter((s) => s.title.toLowerCase() !== query);
+  const exactSettings = searchedSettings.filter((s) => foldText(s.title) === query);
+  const otherSettings = searchedSettings.filter((s) => foldText(s.title) !== query);
   const apps = matched.filter((item) => item.isApp);
   const others = matched.filter((item) => !item.isApp);
 
@@ -234,7 +239,7 @@ function getInitials(s: string) {
     }
   }
 
-  return out.toLowerCase();
+  return out;
 }
 
 export const getItemKey = (item: StartMenuItem) => `${item.path}_${item.umid}`;

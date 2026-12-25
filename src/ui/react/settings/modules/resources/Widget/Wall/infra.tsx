@@ -1,4 +1,6 @@
+import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
+import { formatPercent } from "libs/ui/utils/percent.ts";
 import { Button, InputNumber, Select, Switch } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +12,86 @@ import { WallpaperCollectionSelector } from "./WallpaperCollectionSelector.tsx";
 import { MultimonitorBehaviour } from "@seelen-ui/lib/types";
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../../components/SettingsBox/index.tsx";
 
+/** While the widget is disabled the system shows its own wallpaper or slideshow. */
+export function WallManagerOption() {
+  const { t } = useTranslation();
+
+  return (
+    <SettingsOption
+      label={<b>{t("wall.manager")}</b>}
+      description={t("wall.manager_description")}
+      action={
+        <Select
+          style={{ width: 200 }}
+          value={getWallConfig().enabled ? "app" : "system"}
+          onChange={(manager) => patchWallConfig({ enabled: manager === "app" })}
+          options={[
+            { label: "Windows", value: "system" },
+            { label: "AVE UI", value: "app" },
+          ]}
+        />
+      }
+    />
+  );
+}
+
 export function WallSettings() {
+  const wall = getWallConfig();
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <SettingsGroup>
+        <SettingsOption
+          label={<b>{t("wall.change_from_desktop")}</b>}
+          description={t("wall.change_from_desktop_description")}
+          action={
+            <Switch
+              value={wall.changeFromDesktop}
+              onChange={(changeFromDesktop) => patchWallConfig({ changeFromDesktop })}
+            />
+          }
+        />
+        <SettingsOption
+          label={<b>{t("wall.use_accent_color")}</b>}
+          description={t("wall.use_accent_color_description")}
+          action={
+            <Switch
+              value={wall.useAccentColor}
+              onChange={(useAccentColor) => patchWallConfig({ useAccentColor })}
+            />
+          }
+        />
+      </SettingsGroup>
+
+      {wall.enabled ? <AppWallSettings /> : <SystemWallSettings />}
+    </>
+  );
+}
+
+function SystemWallSettings() {
+  const { t } = useTranslation();
+
+  function openSystemSettings() {
+    invoke(SeelenCommand.OpenFile, { path: "ms-settings:personalization-background" });
+  }
+
+  return (
+    <SettingsGroup>
+      <SettingsOption
+        label={t("wall.system_settings")}
+        description={t("wall.system_settings_description")}
+        action={
+          <Button type="primary" onClick={openSystemSettings}>
+            <Icon iconName="IoArrowForward" />
+          </Button>
+        }
+      />
+    </SettingsGroup>
+  );
+}
+
+function AppWallSettings() {
   const wall = getWallConfig();
   const { interval } = wall;
 
@@ -19,7 +100,7 @@ export function WallSettings() {
     minutes: Math.floor((interval / 60) % 60),
   });
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   useEffect(() => {
     setTime({
@@ -78,15 +159,6 @@ export function WallSettings() {
 
       <SettingsGroup>
         <SettingsOption
-          label={<b>{t("wall.use_accent_color")}</b>}
-          action={
-            <Switch
-              value={wall.useAccentColor}
-              onChange={(useAccentColor) => patchWallConfig({ useAccentColor })}
-            />
-          }
-        />
-        <SettingsOption
           label={<b>{t("wall.multimonitor_behaviour")}</b>}
           action={
             <Select
@@ -114,7 +186,7 @@ export function WallSettings() {
           action={
             <InputNumber
               value={wall.coveragePauseThreshold}
-              formatter={(v) => `${(v || 0) * 100}%`}
+              formatter={(v) => formatPercent((v || 0) * 100, i18n.language)}
               parser={(v) => Number(v?.replace("%", "") || 0) / 100}
               onChange={(value) => {
                 if (value === null) return;

@@ -1,0 +1,49 @@
+@use "../../theme-kit/ave";
+
+/*
+ * Glossy black, with the light coming from the blue dust of the drawing.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #0a1012;
+  --ave-surface: #131d20;
+  --ave-chrome: #0f171a;
+  --ave-elevated: #1a272b;
+  --ave-border: #334a51;
+  --ave-border-strong: #61848e;
+  --ave-scrollbar: #4f6b73;
+
+  --ave-text: #eef4f6;
+  --ave-text-secondary: #c8dadf;
+  --ave-text-muted: #a8c0c8;
+
+  --ave-accent: #0b7494;
+  --ave-accent-fill: linear-gradient(180deg, #0c7d9f, #0b7494 50%, #06566f 51%, #0b7494);
+  --ave-accent-hover: #06566f;
+  --ave-accent-text: #5ed0f3;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #5ed0f3;
+  --ave-progress: #2fc4ea;
+
+  --ave-hover: #22343a;
+  --ave-pressed: #0d1416;
+  --ave-selected: #1c3b44;
+
+  --ave-success: #8fdc9c;
+  --ave-warning: #e6c679;
+  --ave-danger: #ffa08e;
+  --ave-danger-tint: #40221d;
+  --ave-on-danger: #2a0c06;
+
+  --ave-bar: linear-gradient(180deg, #283d43, #1b292d 48%, #0f171a 52%, #172326);
+  --ave-button: linear-gradient(180deg, #2f4850, #203136 50%, #172326 51%, #203136);
+  --ave-input: #0a1012;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-art-position: center;
+}

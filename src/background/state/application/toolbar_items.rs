@@ -27,7 +27,7 @@ impl ToolbarItemsManager {
         self.items.lock().clone()
     }
 
-    pub fn write(&self, mut items: ToolbarState) -> Result<()> {
+    pub fn write(&self, mut items: ToolbarState) -> Result<ToolbarState> {
         items.sanitize();
         let path = SEELEN_COMMON
             .widget_data_dir(&WidgetId::known_toolbar())
@@ -36,8 +36,9 @@ impl ToolbarItemsManager {
         // monitor) are serialized instead of racing on the same file.
         let mut guard = self.items.lock();
         atomic_write_file(&path, serde_yaml::to_string(&items)?.as_bytes())?;
+        let saved = items.clone();
         *guard = items;
-        Ok(())
+        Ok(saved)
     }
 
     pub fn load(&self) -> Result<()> {
@@ -61,7 +62,7 @@ impl ToolbarItemsManager {
     }
 }
 
-fn initial_items() -> ToolbarState {
+pub fn initial_items() -> ToolbarState {
     ToolbarState {
         left: vec![
             ToolbarItem2::Plugin("@seelen/tb-user-menu".into()),

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, path::PathBuf};
 
 use seelen_core::{
     rect::Rect,
@@ -47,8 +47,8 @@ pub enum AppMessage {
     /// Raw command line messages
     Cli(Vec<String>),
     Command(AppCommand),
-    /// Open a URI or file path in the main instance
-    OpenUri(String),
+    /// Install a resource file (`.slu`) in the main instance
+    InstallResource(PathBuf),
     /// System tray change event
     TrayChanged(Win32TrayEvent),
     /// Taskbar button change event (`ITaskbarList3` calls captured by the hook)
@@ -117,6 +117,12 @@ pub enum SvcAction {
         animation_duration: u64,
         easing: String,
     },
+    /// Changes the rect that a minimized window will take once restored and then unmaximized, the
+    /// monitor of this rect is the one where the window will be restored.
+    SetRectBehindMaximized {
+        window: WindowHandle,
+        rect: Rect,
+    },
     SetForeground(WindowHandle),
     StartShortcutRegistration,
     StopShortcutRegistration,
@@ -130,6 +136,10 @@ pub enum SvcAction {
         path: Option<std::path::PathBuf>,
     },
     RestoreNativeWallpaper,
+    /// Shows the next image of the user's own slideshow on all the monitors, if there is one.
+    NextNativeWallpaper,
+    /// Gives back the memory that the programs and the system keep without using it.
+    FreeUnusedMemory,
 }
 
 impl SvcAction {

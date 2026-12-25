@@ -4,6 +4,7 @@ use std::{
     sync::LazyLock,
 };
 
+use image::RgbaImage;
 use seelen_core::system_state::FolderType;
 
 use crate::error::Result;
@@ -22,6 +23,10 @@ pub trait UserFoldersSystem: Sized + Send + Sync {
 
     /// Where the folder lives on this system, if it has one.
     fn folder_path(&self, folder: FolderType) -> Option<PathBuf>;
+
+    /// Small picture of the content of the file, with its proportions, that fits on a square of
+    /// `size` pixels. Fails for the files that only have the icon of their type.
+    fn file_thumbnail(path: &Path, size: u32) -> Result<RgbaImage>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use slu_ipc::identity;
 
 use crate::error::Result;
 
@@ -16,7 +17,7 @@ pub trait NativeWallpaperSystem: Sized {
     /// wallpaper (solid color).
     fn wallpapers(&self) -> Result<Vec<(String, String)>>;
 
-    /// The current configuration, `by_monitor` being the current `wallpapers()`.
+    /// The current configuration, `by_monitor` being the wallpapers to restore with it.
     fn snapshot(&self, by_monitor: Vec<(String, String)>) -> Result<OriginalWallpaper>;
 
     /// Sets `path` on all the monitors, filling them.
@@ -27,6 +28,12 @@ pub trait NativeWallpaperSystem: Sized {
 
     /// Starts the slideshow, fails if none of its items exist anymore.
     fn set_slideshow(&self, slideshow: &Slideshow) -> Result<()>;
+
+    fn is_slideshow_running(&self) -> Result<bool>;
+
+    /// Shows the next image of the slideshow on a single monitor, each call on another one.
+    /// Blocks until the previous change ends.
+    fn advance_slideshow(&self) -> Result<()>;
 
     /// `monitor: None` sets it on all the monitors.
     fn set_wallpaper(&self, monitor: Option<&str>, wallpaper: &str) -> Result<()>;
@@ -46,6 +53,43 @@ impl SavedState {
         self.applied
             .as_deref()
             .is_some_and(|applied| paths_eq(applied, wallpaper))
+    }
+
+    fn is_of_user(&self, wallpaper: &str) -> bool {
+        !self.is_applied(wallpaper) && !is_seelen_owned(wallpaper)
+    }
+
+    /// If the user (or another app) changed the wallpaper of a monitor while we managed it.
+    /// `current` are the (monitor id, wallpaper path) of now: the monitors that were connected
+    /// meanwhile still have the wallpaper that they had before.
+    pub fn is_changed_externally(&self, current: &[(String, String)]) -> bool {
+        current
+            .iter()
+            .filter(|(_, wallpaper)| self.is_of_user(wallpaper))
+            .any(|(monitor, wallpaper)| {
+                (self.original.by_monitor.iter()).any(|(saved, original)| {
+                    saved.eq_ignore_ascii_case(monitor) && !paths_eq(original, wallpaper)
+                })
+            })
+    }
+
+    /// The (monitor id, wallpaper path) to restore, once the `current` ones are known. Never ours,
+    /// and the ones of the disconnected monitors are kept.
+    pub fn wallpapers_to_restore(&self, current: &[(String, String)]) -> Vec<(String, String)> {
+        let mut wallpapers = self.original.by_monitor.clone();
+        for (monitor, wallpaper) in current {
+            if !self.is_of_user(wallpaper) {
+                continue;
+            }
+            let saved = wallpapers
+                .iter_mut()
+                .find(|(saved, _)| saved.eq_ignore_ascii_case(monitor));
+            match saved {
+                Some((_, saved)) => saved.clone_from(wallpaper),
+                None => wallpapers.push((monitor.clone(), wallpaper.clone())),
+            }
+        }
+        wallpapers
     }
 }
 
@@ -78,11 +122,15 @@ pub fn paths_eq(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b)
 }
 
-/// Files of Seelen UI (bundled or user resources, thumbnails, our black image) are never taken
-/// as the user's own wallpaper, even if left by a previous session that didn't restore it.
+/// Files of AVE UI (bundled or user resources, thumbnails, our black image), or of a Seelen UI
+/// installed next to it, are never taken as the user's own wallpaper, even if left by a previous
+/// session that didn't restore it.
 pub fn is_seelen_owned(wallpaper: &str) -> bool {
     let lower = wallpaper.to_lowercase();
-    if lower.contains("com.seelen.seelen-ui") || lower.contains("seelen.seelenui_") {
+    if lower.contains(identity::APP_ID)
+        || lower.contains(identity::seelen::APP_ID)
+        || lower.contains("seelen.seelenui_")
+    {
         return true;
     }
     std::env::current_exe()
@@ -135,10 +183,69 @@ mod tests {
         assert_eq!(bmp.len(), 54 + 8 * 8 * 3);
     }
 
+    fn wallpapers(list: &[(&str, &str)]) -> Vec<(String, String)> {
+        list.iter()
+            .map(|(monitor, path)| (monitor.to_string(), path.to_string()))
+            .collect()
+    }
+
+    /// State while `C:\ours.jpg` is shown on the monitors.
+    fn managed(original: &[(&str, &str)]) -> SavedState {
+        SavedState {
+            original: OriginalWallpaper {
+                by_monitor: wallpapers(original),
+                position: 4,
+                background_color: 0,
+                slideshow: None,
+            },
+            applied: Some(r"C:\ours.jpg".to_owned()),
+        }
+    }
+
+    #[test]
+    fn a_wallpaper_changed_by_the_user_is_the_one_to_restore() {
+        let state = managed(&[("laptop", r"C:\a.jpg"), ("tv", r"C:\b.jpg")]);
+        let current = wallpapers(&[("laptop", r"C:\OURS.jpg"), ("TV", r"C:\new.jpg")]);
+        assert!(state.is_changed_externally(&current));
+        // ours is still on the other monitor, it's never the one of the user
+        assert_eq!(
+            state.wallpapers_to_restore(&current),
+            wallpapers(&[("laptop", r"C:\a.jpg"), ("tv", r"C:\new.jpg")])
+        );
+    }
+
+    #[test]
+    fn a_monitor_connected_later_is_not_a_change_of_the_user() {
+        let state = managed(&[("laptop", r"C:\a.jpg")]);
+        let current = wallpapers(&[("laptop", r"C:\ours.jpg"), ("tv", r"C:\old.jpg")]);
+        assert!(!state.is_changed_externally(&current));
+        assert_eq!(
+            state.wallpapers_to_restore(&current),
+            wallpapers(&[("laptop", r"C:\a.jpg"), ("tv", r"C:\old.jpg")])
+        );
+    }
+
+    #[test]
+    fn a_monitor_connected_again_still_has_its_own_wallpaper() {
+        let state = managed(&[("laptop", r"C:\a.jpg"), ("tv", r"C:\b.jpg")]);
+        let again = wallpapers(&[("laptop", r"C:\ours.jpg"), ("tv", r"C:\B.jpg")]);
+        assert!(!state.is_changed_externally(&again));
+
+        let disconnected = wallpapers(&[("laptop", r"C:\ours.jpg")]);
+        assert!(!state.is_changed_externally(&disconnected));
+        assert_eq!(
+            state.wallpapers_to_restore(&disconnected),
+            state.original.by_monitor
+        );
+    }
+
     #[test]
     fn seelen_owned_paths() {
         assert!(is_seelen_owned(
             r"C:\Users\x\AppData\Roaming\com.seelen.seelen-ui\wallpapers\a\thumbnail.jpg"
+        ));
+        assert!(is_seelen_owned(
+            r"C:\Users\x\AppData\Roaming\io.github.avelone401.ave-ui\wallpapers\a\thumbnail.jpg"
         ));
         assert!(!is_seelen_owned(
             r"C:\Windows\Web\Wallpaper\Windows\img0.jpg"

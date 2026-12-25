@@ -6,14 +6,14 @@
   line-height: 1.5;
 
   border-left: 3px solid var(--color-gray-400);
-  background-color: var(--color-gray-50);
+  background-color: var(--slu-std-bg-light-color);
   color: var(--color-gray-800);
 }
 
 .info {
-  border-left: 3px solid var(--color-blue-400);
-  background-color: var(--color-blue-50);
-  color: var(--color-blue-800);
+  border-left: 3px solid var(--slu-std-ui-color);
+  background-color: var(--slu-std-ui-selected-overlay);
+  color: var(--slu-std-fg-color);
 }
 
 .warning {

@@ -1,0 +1,598 @@
+/*
+ * The controls of the old desktops, for the looks that ask for them (`ave-koyu` and `ave-tetos`).
+ *
+ * One rule decides every edge: what can be pressed is raised, what is on, selected or written in
+ * is sunken, and what can only be read is flat or in a thin well.
+ *
+ * As with `_ave.scss` a look sets variables: the tones of the edges (`light`, `dark` and their
+ * softer inner line), the captions of the windows, the selected row of the menus, the tooltips and
+ * the banner of the start menu. Only `ave-tetos` adds selectors, for its own drawings.
+ */
+
+@use "ave";
+
+:root {
+  --ave-round: 0;
+  --ave-border-width: 0px;
+  --ave-bar-line: transparent;
+
+  // the light comes from the top left, the dark lines own the corners
+  --ave-edge-raised:
+    inset -1px -1px 0 var(--ave-dark),
+    inset 1px 1px 0 var(--ave-light),
+    inset -2px -2px 0 var(--ave-dark-soft),
+    inset 2px 2px 0 var(--ave-light-soft);
+  --ave-edge-sunken:
+    inset -1px -1px 0 var(--ave-light),
+    inset 1px 1px 0 var(--ave-dark-soft),
+    inset -2px -2px 0 var(--ave-light-soft),
+    inset 2px 2px 0 var(--ave-dark);
+  --ave-edge-thin: inset -1px -1px 0 var(--ave-dark), inset 1px 1px 0 var(--ave-light);
+  --ave-edge-well: inset -1px -1px 0 var(--ave-light), inset 1px 1px 0 var(--ave-dark);
+
+  // only the edges: a shadow around the window would also turn off the sharpening of its text
+  --ave-shadow-s: var(--ave-edge-thin);
+  --ave-shadow-m: var(--ave-edge-raised);
+  --ave-shadow-l: var(--ave-edge-raised);
+
+  // a chessboard of pixels, the way of mixing two colors when there were only sixteen
+  --ave-dither: repeating-conic-gradient(var(--ave-light-soft) 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+
+  // how much the button of an app grows around its icon, so the icon keeps its whole size
+  --ave-item-frame: min(3px, var(--config-padding, 0px), var(--config-space-between-items, 0px) / 2);
+
+  // a row of blocks instead of a solid fill
+  --ave-slider-fill: repeating-linear-gradient(90deg, var(--ave-progress) 0 6px, var(--ave-sunken) 6px 8px);
+  --ave-slider-fill-vertical: repeating-linear-gradient(0deg, var(--ave-progress) 0 6px, var(--ave-sunken) 6px 8px);
+
+  // behind the text of a caption, for the ones with a pattern
+  --ave-caption-label: transparent;
+
+  --ave-font: Tahoma, Verdana, sans-serif;
+  --ave-label-size: 0.75rem;
+  --ave-bar-text: 0.8;
+  --ave-banner-width: 32px;
+  --ave-banner-font: 700 1.25rem / 1 var(--ave-font);
+  --ave-banner-space: var(--spacing-xs);
+}
+
+@mixin caption {
+  background: var(--ave-caption);
+  color: var(--ave-caption-text);
+  font-weight: 700;
+}
+
+@mixin idle-caption {
+  background: var(--ave-caption-idle);
+  color: var(--ave-caption-idle-text);
+}
+
+// a line pressed into the surface
+@mixin etched-line {
+  border-bottom: 1px solid var(--ave-dark);
+  box-shadow: 0 1px 0 var(--ave-light);
+}
+
+@mixin selected-row {
+  --slu-std-fg-color: var(--ave-on-select);
+  --slu-std-fg-secondary-color: var(--ave-on-select);
+  --slu-std-fg-muted-color: var(--ave-on-select);
+
+  background-color: var(--ave-select);
+  color: var(--ave-on-select);
+}
+
+/* ============== Shared controls ============== */
+
+button[data-skin="default"],
+button[data-skin="solid"] {
+  box-shadow: var(--ave-edge-raised);
+
+  &:active:enabled {
+    transform: none;
+    box-shadow: var(--ave-edge-sunken);
+  }
+}
+
+// flat like on a toolbar, the edge comes with the mouse
+button[data-skin="transparent"] {
+  &:hover:enabled {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-thin);
+  }
+
+  &:active:enabled {
+    transform: none;
+    background-color: var(--ave-pressed);
+    box-shadow: var(--ave-edge-well);
+  }
+}
+
+input[type="text"][data-skin="default"],
+input[type="search"][data-skin="default"],
+input[type="password"][data-skin="default"],
+input[type="email"][data-skin="default"],
+input[type="number"][data-skin="default"],
+input[type="tel"][data-skin="default"],
+input[type="url"][data-skin="default"],
+input[type="color"][data-skin="default"],
+input[type="file"][data-skin="default"],
+select[data-skin="default"] {
+  background-color: var(--ave-input);
+  box-shadow: var(--ave-edge-sunken);
+
+  &:not([data-error="true"]),
+  &:hover:enabled {
+    border-color: transparent;
+  }
+}
+
+select[data-skin="default"]::picker-icon {
+  content: "\25BE";
+  width: 1rem;
+  background-color: var(--ave-button);
+  box-shadow: var(--ave-edge-thin);
+  color: var(--ave-text);
+  line-height: 1rem;
+  text-align: center;
+  transform: none;
+}
+
+::picker(select) {
+  border: 1px solid var(--ave-dark);
+  background-color: var(--ave-input);
+  box-shadow: none;
+  padding: 0;
+}
+
+select[data-skin] option {
+  margin-bottom: 0;
+
+  &:hover,
+  &:checked {
+    @include selected-row;
+  }
+}
+
+input[type="range"][data-skin="flat"] {
+  padding: 4px;
+  box-shadow: var(--ave-edge-sunken);
+
+  // the pattern is on the whole track, the shadow of the thumb covers the part that isn't filled
+  &::-webkit-slider-runnable-track {
+    height: 100%;
+    overflow: hidden;
+    background: var(--ave-slider-fill);
+  }
+
+  &::-webkit-slider-thumb {
+    box-shadow: 100vw 0 0 100vw var(--ave-sunken);
+  }
+
+  &[data-orientation="vertical"] {
+    &::-webkit-slider-runnable-track {
+      width: 100%;
+      background: var(--ave-slider-fill-vertical);
+    }
+
+    &::-webkit-slider-thumb {
+      box-shadow: 0 -100vh 0 100vh var(--ave-sunken);
+    }
+  }
+}
+
+// the same well as the sliders
+.media-spectrum {
+  padding: 4px;
+  background-color: var(--ave-sunken);
+  box-shadow: var(--ave-edge-sunken);
+  color: var(--ave-progress);
+}
+
+input[type="radio"][data-skin="default"],
+input[type="checkbox"][data-skin="default"] {
+  &,
+  &:checked,
+  &:checked:hover:enabled {
+    border: 0;
+    background-color: var(--ave-input);
+    box-shadow: var(--ave-edge-sunken);
+  }
+
+  &::before {
+    background-color: var(--ave-text);
+  }
+}
+
+input[type="radio"][data-skin="default"]::before {
+  inset: 5px;
+}
+
+input[type="checkbox"][data-skin="switch"] {
+  background-color: var(--ave-sunken);
+  box-shadow: var(--ave-edge-sunken);
+
+  &::before {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-raised);
+  }
+
+  &:hover:enabled {
+    background-color: var(--ave-sunken);
+  }
+
+  &:checked,
+  &:checked:hover:enabled {
+    background-color: var(--ave-accent-fill);
+  }
+}
+
+* {
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: var(--ave-dither);
+  }
+
+  ::-webkit-scrollbar-thumb,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-raised);
+  }
+}
+
+/* ============== Text ============== */
+
+// only the captions and the titles are bold
+.app .app-name,
+.folder .folder-name,
+.context-menu .menu-item-label,
+.system-tray .system-tray-item-label {
+  font-weight: 400;
+}
+
+.user-label,
+.bt-list-title,
+.media-control-label,
+.network-section-title,
+.hotspot-info-label {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* ============== Bar ============== */
+
+.ft-bar,
+.taskbar[data-single-bar="true"] {
+  // half pixels blur the text, the size of the items can be any number
+  font-size: #{"round(calc(var(--config-item-size) * var(--ave-bar-text)), 1px)"};
+}
+
+// the line on the edge of the bar is drawn all along, the buttons stay inside of it
+.taskbar[data-single-bar="true"] {
+  --ave-item-frame: min(3px, max(0px, var(--config-padding, 0px) - 2px), var(--config-space-between-items, 0px) / 2);
+}
+
+.ft-bar[data-has-margin="false"],
+.taskbar[data-single-bar="true"] {
+  &.top {
+    box-shadow: inset 0 -1px 0 var(--ave-dark), inset 0 -2px 0 var(--ave-dark-soft);
+  }
+
+  &.bottom {
+    box-shadow: inset 0 1px 0 var(--ave-dark-soft), inset 0 2px 0 var(--ave-light);
+  }
+}
+
+.ft-bar[data-has-margin="true"] {
+  box-shadow: var(--ave-edge-raised);
+}
+
+.ft-bar .ft-bar-right,
+.weg-status-items {
+  // as wide as its items, the well shouldn't be drawn over the empty part of the bar
+  justify-self: end;
+  padding: 0 var(--spacing-2xs);
+
+  &:not(:empty) {
+    box-shadow: var(--ave-edge-well);
+  }
+}
+
+.ft-bar-item.ft-bar-item-clickable {
+  &:hover {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-thin);
+  }
+
+  &:active {
+    background-color: var(--ave-pressed);
+    box-shadow: var(--ave-edge-well);
+  }
+}
+
+/* ============== Dock ============== */
+
+.taskbar:not([data-single-bar="true"]),
+.weg-handle {
+  box-shadow: var(--ave-edge-raised);
+}
+
+// The button is drawn around the icon: raised if the app is open, sunken if it is in use. The ones
+// that are only pinned are flat, so the small dot under them isn't needed.
+.weg-item-overlay {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--ave-item-frame) * -1);
+  }
+
+  &:hover::before {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-thin);
+  }
+
+  &:has(.weg-item-open-sign-active)::before,
+  &:has([data-plugin-id="@default/weg-start-menu"])::before {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-raised);
+  }
+
+  &:has(.weg-item-open-sign-focused)::before,
+  &:has(.weg-item:active)::before {
+    background: var(--ave-dither);
+    box-shadow: var(--ave-edge-sunken);
+  }
+
+  .weg-item-open-sign {
+    display: none;
+  }
+
+  .weg-item {
+    background-color: transparent;
+    box-shadow: none;
+
+    &:active {
+      transform: translate(1px, 1px);
+    }
+  }
+
+  .weg-item-attention-indicator {
+    background-color: var(--ave-accent-fill);
+  }
+}
+
+// what is playing can only be read, like the display of a player
+.weg-item.media-session-container {
+  background-color: var(--ave-sunken);
+  box-shadow: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    box-shadow: var(--ave-edge-well);
+    pointer-events: none;
+  }
+}
+
+.weg-item-preview {
+  .weg-item-preview-topbar {
+    @include idle-caption;
+  }
+
+  &:hover .weg-item-preview-topbar {
+    @include caption;
+  }
+}
+
+/* ============== Start menu ============== */
+
+.apps-menu[data-fullscreen="false"] {
+  position: relative;
+  padding: 3px 3px 3px calc(var(--ave-banner-width) + 3px);
+
+  // the name of the desktop, written from the bottom to the top
+  &::before {
+    content: var(--ave-banner-text);
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    display: flex;
+    align-items: center;
+    width: var(--ave-banner-width);
+    padding-inline-start: var(--ave-banner-space);
+    background: var(--ave-banner);
+    color: var(--ave-banner-color);
+    font: var(--ave-banner-font);
+    white-space: pre;
+    writing-mode: sideways-lr;
+  }
+}
+
+.apps-menu .apps-menu-body {
+  background-color: var(--ave-input);
+  background-image: var(--theme-asset--art-webp);
+  background-position: var(--ave-art-position);
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: var(--ave-edge-sunken);
+}
+
+.apps-menu,
+.slu-std-popover:not(.tooltip, .context-menu),
+.task-switcher,
+.power-popup {
+  background-image: none;
+}
+
+.app,
+.folder {
+  &:active {
+    transform: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    @include selected-row;
+  }
+}
+
+.app .app-icon,
+.folder .folder-grid {
+  box-shadow: none;
+}
+
+.app .app-icon:not([data-shape="square"]) {
+  background-color: transparent;
+}
+
+/* ============== Windows and menus ============== */
+
+.calendar-popup .calendar-header,
+.notifications-popup .notifications-popup-header,
+.hotspot-view .hotspot-view-header,
+.dialog .header {
+  @include caption;
+  margin: -5px -5px var(--spacing-xs);
+  padding: 2px 2px 2px var(--spacing-2xs);
+
+  button {
+    background-color: var(--ave-button);
+    box-shadow: var(--ave-edge-thin);
+    color: var(--ave-button-text);
+  }
+}
+
+.calendar-popup .calendar-header .calendar-date,
+.notifications-popup .notifications-popup-header > span,
+.hotspot-view .hotspot-view-title,
+.task .task-title,
+.window .window-title,
+.notification .notification-header-info {
+  padding: 0 var(--spacing-2xs);
+  background-color: var(--ave-caption-label);
+}
+
+.calendar-popup .calendar-header .calendar-date {
+  font-weight: 700;
+
+  &:hover {
+    background-color: transparent;
+    text-decoration: underline;
+  }
+}
+
+.task .task-header,
+.window .window-header,
+.notification .notification-header {
+  @include idle-caption;
+}
+
+.task:focus .task-header,
+.window:hover .window-header {
+  @include caption;
+}
+
+// a small window of its own
+.notification {
+  padding: 3px;
+
+  &:active {
+    scale: none !important;
+  }
+
+  .notification-header {
+    margin: 0;
+    padding: 2px var(--spacing-2xs);
+    border-bottom: 0;
+
+    .notification-header-info {
+      color: inherit;
+    }
+  }
+
+  .notification-body {
+    padding: var(--spacing-xs) var(--spacing-2xs);
+  }
+
+  .notification-actions {
+    margin-top: 0;
+    padding: 0 var(--spacing-2xs) var(--spacing-2xs);
+  }
+}
+
+.context-menu {
+  gap: 0;
+  padding: 3px;
+
+  .menu-item {
+    &:hover:enabled,
+    &:focus-visible {
+      @include selected-row;
+      box-shadow: none;
+    }
+
+    &:hover .svg-icon {
+      color: inherit;
+    }
+  }
+}
+
+.slu-std-popover.tooltip {
+  background-color: var(--ave-tooltip);
+  box-shadow: inset 0 0 0 1px var(--ave-tooltip-text);
+  color: var(--ave-tooltip-text);
+}
+
+.slu-std-popover hr,
+.power-popup .power-menu-separator {
+  height: 0;
+  border-top: 0;
+  background: none;
+  opacity: 1;
+  @include etched-line;
+}
+
+.network-popup .network-section:not(:last-child),
+.bluetooth-popup .bt-list:not(:last-child) {
+  @include etched-line;
+}
+
+.user-profile-picture-container .user-profile-picture,
+.user-profile-picture-container .user-profile-picture-fallback,
+.power-menu-user .power-menu-user-profile {
+  border-radius: 0;
+}
+
+.user-profile-picture-container .user-profile-lock-button,
+.user-profile-picture-container .user-profile-settings-button {
+  border: 0;
+  border-radius: 0;
+  background-color: var(--ave-button);
+  box-shadow: var(--ave-edge-raised);
+}
+
+// a tile that is on stays pressed
+.quick-settings .radio-button[data-skin="solid"] {
+  box-shadow: var(--ave-edge-sunken);
+}
+
+.power-popup .power-menu-list .power-menu-item {
+  background-color: var(--ave-button);
+  box-shadow: var(--ave-edge-raised);
+
+  &:hover {
+    background-color: var(--ave-hover);
+    box-shadow: var(--ave-edge-raised);
+    transform: none;
+  }
+
+  &:active {
+    box-shadow: var(--ave-edge-sunken);
+  }
+}

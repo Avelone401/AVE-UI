@@ -1,28 +1,28 @@
-available: Mevcut Cihazlar
-cancel: İptal etmek
-confirm: Onaylamak
+available: Kullanılabilir cihazlar
+cancel: İptal
+confirm: Onayla
 confirm_only: Eşleştirmeyi onaylayın
-confirm_pin: PIN'in eşleştiğini doğrulayın
-connect: Bağlamak
+confirm_pin: PIN'in aynı olduğunu onaylayın
+connect: Bağlan
 connected: Bağlı
 connecting: Bağlanıyor...
 disconnect: Bağlantıyı kes
 disconnecting: Bağlantı kesiliyor...
 display_pin: Bu PIN'i cihaza girin
-lowenergy: Düşük Enerji
-more: Daha Fazla Bluetooth Ayarları
-no_adapter: Bluetooth adaptörü bulunamadı
-not_found: Hiçbir cihaz bulunamadı
-pair: Çift
+lowenergy: Düşük enerjili
+more: Diğer Bluetooth ayarları
+no_adapter: Bluetooth bağdaştırıcısı bulunamadı
+not_found: Cihaz bulunamadı
+pair: Eşleştir
 paired: Eşleştirilmiş
 pairing: Eşleştiriliyor...
-pairing_failed: Eşleştirme başarısız oldu
+pairing_failed: Eşleştirilemedi
 password: Şifre
 provide_address: Adresi girin
 provide_password: Kullanıcı adını ve şifreyi girin
 provide_pin: PIN'i girin
-scanning: Cihazlar taranıyor...
-unpair: Eşlemeyi kaldır
+scanning: Cihazlar aranıyor...
+unpair: Eşleştirmeyi kaldır
 unpair_failed: Eşleştirme kaldırılamadı
-unpairing: Eşleme kaldırılıyor...
+unpairing: Eşleştirme kaldırılıyor...
 username: Kullanıcı adı

@@ -1,15 +1,44 @@
+channels:
+  title: Sound Channels
+  hint: The volume knob or keys of the keyboard control the channel with the star.
+  make_primary: Control with the volume knob or keys
+  primary_not_playing: >-
+    {{name}} isn't playing. Until then the volume knob or keys control the
+    volume of the computer.
 default_multimedia_volume: Multimedia Volume
 device:
   channel:
     system: System sounds
   comunications: Communications
+  input_settings: More Input Settings
+  microphone: Microphone
   missing: Missing Device
   mixer: Volume Mixer
   multimedia: Multimedia
+  no_input: This device has no input (microphone)
+  no_output: This device has no output
+  output_settings: More Output Settings
   settings: More Device Settings
   volume: Device Volume
-input_devices: Input devices
-output_devices: Output devices
+equalizer:
+  choose_devices: Choose the devices
+  failed: The setting couldn't be saved, the sound didn't change.
+  get: Open the download page
+  not_attached: >-
+    Equalizer APO isn't attached to this device. The computer may need a restart
+    after choosing it.
+  not_installed: The equalizer needs Equalizer APO, a free program.
+  preset: Preset
+  presets:
+    bass: Bass
+    custom: Custom
+    electronic: Electronic
+    flat: Flat
+    rock: Rock
+    treble: Treble
+    voice: Voice
+  title: Equalizer
+devices: Sound devices
 players: Media Players
 media:
   previous: Previous track

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { ToolbarItem, ToolbarItem2 } from "@seelen-ui/lib/types";
+  import type { ToolbarItem2 } from "@seelen-ui/lib/types";
+  import { resolveBarItem } from "libs/ui/svelte/components/BarItem";
   import { plugins } from "../state/items.svelte.ts";
   import SortableItem from "./SortableItem.svelte";
 
@@ -11,31 +12,13 @@
 
   let { placement, items, itemIndexById }: Props = $props();
 
-  let entries = $derived.by(() => {
-    const expanded: { pluginId?: string; index: number; item: ToolbarItem }[] = [];
-    for (const entry of items) {
-      if (typeof entry !== "string") {
-        const index = itemIndexById.get(entry.id) ?? 0;
-        expanded.push({ item: entry, index });
-        continue;
-      }
-
-      const index = itemIndexById.get(entry) ?? 0;
-      const plugin = plugins.value.find((p) => p.id === entry);
-      if (plugin) {
-        expanded.push({
-          item: { ...(plugin.plugin as ToolbarItem), id: plugin.id },
-          pluginId: plugin.id,
-          index,
-        });
-      }
-    }
-    return expanded;
-  });
+  let entries = $derived(
+    items.map((entry) => resolveBarItem(entry, plugins.value)).filter((entry) => entry !== null),
+  );
 </script>
 
 <div class="ft-bar-container ft-bar-{placement}">
-  {#each entries as entry (entry.item.id)}
-    <SortableItem module={entry.item} index={entry.index} pluginId={entry.pluginId} {placement} />
+  {#each entries as { module, pluginId } (module.id)}
+    <SortableItem {module} index={itemIndexById.get(module.id) ?? 0} {pluginId} {placement} />
   {/each}
 </div>

@@ -12,15 +12,19 @@ use windows::Win32::{
     UI::{
         Accessibility::{HWINEVENTHOOK, SetWinEventHook},
         WindowsAndMessaging::{
-            DispatchMessageW, EVENT_MAX, EVENT_MIN, GetMessageW, MSG, OBJID_WINDOW,
-            TranslateMessage,
+            DispatchMessageW, EVENT_MAX, EVENT_MIN, EVENT_SYSTEM_CAPTURESTART, GetMessageW, MSG,
+            OBJID_WINDOW, TranslateMessage,
         },
     },
 };
 
 use crate::{
-    app::emit_to_webviews, error::ResultLogExt, platform::window::Window, state::FULL_STATE,
-    utils::spawn_named_thread, widgets::weg::SeelenWeg,
+    app::emit_to_webviews,
+    error::ResultLogExt,
+    platform::window::Window,
+    state::FULL_STATE,
+    utils::spawn_named_thread,
+    widgets::{wallpaper_manager, weg::SeelenWeg},
 };
 
 use super::{HookManager, WindowEvent};
@@ -50,7 +54,7 @@ extern "system" fn raw_win_event_hook_recv(
     id_object: i32,
     _id_child: i32,
     _id_event_thread: u32,
-    _dwms_event_time: u32,
+    event_time: u32,
 ) {
     if id_object != OBJID_WINDOW.0 {
         return;
@@ -69,8 +73,13 @@ extern "system" fn raw_win_event_hook_recv(
         SeelenWeg::process_raw_win_event(event, origin).log_error();
     }
 
-    let event = WinEvent::from(event);
     let origin = Window::from(origin);
+    // the second press of a double click comes too soon to wait for the other events
+    if event == EVENT_SYSTEM_CAPTURESTART {
+        wallpaper_manager::on_mouse_captured(&origin, event_time);
+    }
+
+    let event = WinEvent::from(event);
     if let Some(window_event) = event.to_window_event() {
         HookManager::send((window_event, origin));
     }

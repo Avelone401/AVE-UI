@@ -1,4 +1,5 @@
 import { HideMode, SeelenWegMode, SeelenWegSide, WegAttentionReveal, WegMiddleClickAction } from "@seelen-ui/lib/types";
+import { getDockLayout, isSingleBar } from "libs/ui/dockLayout.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { $is_touch_primary } from "libs/ui/react/utils/signals";
 import { Button, InputNumber, message, Select, Switch, Tooltip } from "antd";
@@ -6,15 +7,19 @@ import { useTranslation } from "react-i18next";
 
 import { OptionsFromEnum } from "../../../shared/utils/app.ts";
 import { getWegConfig, importFromWindowsTaskbar, patchWegConfig } from "./application.ts";
-import { getDevTools } from "../../../developer/application.ts";
 
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../../components/SettingsBox/index.tsx";
 import Compact from "antd/es/space/Compact";
+import { ToolbarItemsEditor } from "../fancyToolbar/ItemsEditor.tsx";
 
 export const SeelenWegSettings = () => {
   const settings = getWegConfig();
   const isTouchPrimary = $is_touch_primary.value;
-  const devTools = getDevTools();
+
+  const isHorizontal = settings.position === SeelenWegSide.Top || settings.position === SeelenWegSide.Bottom;
+  // the only bar of the screen is always as wide as it, and its windows never go below the bar
+  const isMerged = isSingleBar(settings);
+  const { hideMode } = getDockLayout(settings);
 
   const { t } = useTranslation();
 
@@ -36,11 +41,33 @@ export const SeelenWegSettings = () => {
     <>
       <SettingsGroup>
         <SettingsSubGroup label={t("weg.label")}>
+          <SettingsOption
+            label={t("weg.single_bar.label")}
+            description={t(isHorizontal ? "weg.single_bar.description" : "weg.single_bar.only_horizontal")}
+            action={
+              <Switch
+                checked={isMerged}
+                disabled={!isHorizontal}
+                onChange={(value) => patchWegConfig({ replaceToolbar: value })}
+              />
+            }
+          />
+          <SettingsOption
+            label={t("weg.hidden.label")}
+            description={t("weg.hidden.description")}
+            action={
+              <Switch
+                checked={settings.hidden}
+                onChange={(value) => patchWegConfig({ hidden: value })}
+              />
+            }
+          />
           <SettingsOption>
             <div>{t("weg.width")}</div>
             <Select
               style={{ width: "120px" }}
-              value={settings.mode}
+              value={isMerged ? SeelenWegMode.FullWidth : settings.mode}
+              disabled={isMerged}
               options={OptionsFromEnum(t, SeelenWegMode, "weg.mode")}
               onChange={(value) => patchWegConfig({ mode: value })}
             />
@@ -62,7 +89,8 @@ export const SeelenWegSettings = () => {
           <SettingsOption>
             <div>{t("weg.margin")}</div>
             <InputNumber
-              value={settings.margin}
+              value={isMerged ? 0 : settings.margin}
+              disabled={isMerged}
               onChange={(value) => patchWegConfig({ margin: value || 0 })}
               min={0}
               max={40}
@@ -80,6 +108,8 @@ export const SeelenWegSettings = () => {
         </SettingsSubGroup>
       </SettingsGroup>
 
+      {isMerged && <ToolbarItemsEditor merged />}
+
       <SettingsGroup>
         <SettingsSubGroup
           label={
@@ -89,8 +119,10 @@ export const SeelenWegSettings = () => {
               <Tooltip title={isTouchPrimary ? t("weg.auto_hide_touch_disabled") : undefined}>
                 <Select
                   style={{ width: "120px" }}
-                  value={settings.hideMode}
-                  options={OptionsFromEnum(t, HideMode, "weg.hide_mode")}
+                  value={hideMode}
+                  options={OptionsFromEnum(t, HideMode, "weg.hide_mode").filter(({ value }) =>
+                    !isMerged || value !== HideMode.OnOverlap
+                  )}
                   onChange={(value) => patchWegConfig({ hideMode: value })}
                   disabled={isTouchPrimary}
                 />
@@ -104,7 +136,7 @@ export const SeelenWegSettings = () => {
               value={settings.delayToShow}
               min={0}
               max={10000}
-              disabled={settings.hideMode === HideMode.Never || isTouchPrimary}
+              disabled={hideMode === HideMode.Never || isTouchPrimary}
               onChange={(value) => patchWegConfig({ delayToShow: value || 0 })}
             />
           </SettingsOption>
@@ -114,7 +146,7 @@ export const SeelenWegSettings = () => {
               value={settings.delayToHide}
               min={0}
               max={10000}
-              disabled={settings.hideMode === HideMode.Never || isTouchPrimary}
+              disabled={hideMode === HideMode.Never || isTouchPrimary}
               onChange={(value) => patchWegConfig({ delayToHide: value || 0 })}
             />
           </SettingsOption>
@@ -122,7 +154,7 @@ export const SeelenWegSettings = () => {
             <span>{t("weg.show_on_shell_focus")}</span>
             <Switch
               checked={settings.showOnShellFocus}
-              disabled={settings.hideMode !== HideMode.OnOverlap || isTouchPrimary}
+              disabled={hideMode !== HideMode.OnOverlap || isTouchPrimary}
               onChange={(value) => patchWegConfig({ showOnShellFocus: value })}
             />
           </SettingsOption>
@@ -132,7 +164,7 @@ export const SeelenWegSettings = () => {
               style={{ width: "160px" }}
               value={settings.revealOnAttention}
               options={OptionsFromEnum(t, WegAttentionReveal, "weg.reveal_on_attention")}
-              disabled={settings.hideMode === HideMode.Never || isTouchPrimary}
+              disabled={hideMode === HideMode.Never || isTouchPrimary}
               onChange={(value) => patchWegConfig({ revealOnAttention: value })}
             />
           </SettingsOption>
@@ -248,17 +280,15 @@ export const SeelenWegSettings = () => {
         />
       </SettingsGroup>
 
-      {devTools && (
-        <SettingsGroup>
-          <SettingsOption>
-            <b>{t("weg.show_end_task")}</b>
-            <Switch
-              checked={settings.showEndTask}
-              onChange={(value) => patchWegConfig({ showEndTask: value })}
-            />
-          </SettingsOption>
-        </SettingsGroup>
-      )}
+      <SettingsGroup>
+        <SettingsOption>
+          <b>{t("weg.show_end_task")}</b>
+          <Switch
+            checked={settings.showEndTask}
+            onChange={(value) => patchWegConfig({ showEndTask: value })}
+          />
+        </SettingsOption>
+      </SettingsGroup>
 
       <SettingsGroup>
         <SettingsOption>

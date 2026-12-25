@@ -1,0 +1,14 @@
+id: "@ave/diyalog"
+metadata:
+  displayName:
+    en: Dialog Box
+    tr: Diyalog Kutusu
+  description:
+    en: The text box of a visual novel.
+    tr: Bir görsel romanın metin kutusu.
+  tags:
+    - ave
+    - dark
+# the whole app follows it, also the settings window
+colorScheme: dark
+sharedStyles: !include look.scss

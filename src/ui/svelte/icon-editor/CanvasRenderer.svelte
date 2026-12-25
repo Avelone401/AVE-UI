@@ -101,12 +101,18 @@
   function onPointerUp() {
     isPointerDown = false;
   }
+
+  function ondragover(e: DragEvent) {
+    e.preventDefault();
+    // as a move the app where the image comes from would delete it
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  }
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="canvas-wrapper"
-  ondragover={(e) => e.preventDefault()}
+  {ondragover}
   {ondrop}
 >
   <canvas bind:this={bgCanvas} width={CANVAS_SIZE} height={CANVAS_SIZE} class="layer"></canvas>

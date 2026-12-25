@@ -1,5 +1,10 @@
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
+use image::RgbaImage;
 use notify_debouncer_full::{
     DebounceEventResult, Debouncer, FileIdMap, new_debouncer,
     notify::{ReadDirectoryChangesWatcher, RecursiveMode},
@@ -11,6 +16,7 @@ use crate::{
     app::get_app_handle,
     error::Result,
     system_modules::user_folders::domain::{UserFoldersEvent, UserFoldersSystem},
+    windows_api::thumbnail::file_thumbnail,
 };
 
 const WATCHER_DEBOUNCE: Duration = Duration::from_secs(1);
@@ -56,6 +62,10 @@ impl UserFoldersSystem for WindowsUserFolders {
             FolderType::Videos => resolver.video_dir().ok(),
             FolderType::Music => resolver.audio_dir().ok(),
         }
+    }
+
+    fn file_thumbnail(path: &Path, size: u32) -> Result<RgbaImage> {
+        file_thumbnail(path, size)
     }
 }
 

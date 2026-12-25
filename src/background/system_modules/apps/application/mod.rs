@@ -6,7 +6,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use seelen_core::system_state::{FocusedApp, UserAppWindow, WindowAttention, WindowHandle};
+use seelen_core::system_state::{
+    FocusedApp, MonitorId, UserAppWindow, WindowAttention, WindowHandle,
+};
 
 use crate::{
     error::{Result, ResultLogExt},
@@ -71,6 +73,13 @@ impl UserAppsManager {
     pub fn contains_win(&self, window: &Window) -> bool {
         let hwnd = window.handle();
         self.interactable_windows.any(|w| w.id.handle == hwnd)
+    }
+
+    /// Monitor of the window, or the last one where it was if it is minimized.
+    pub fn monitor_of(&self, hwnd: WindowHandle) -> Option<MonitorId> {
+        self.interactable_windows
+            .find_and_clone(|w| w.id.handle == hwnd)
+            .map(|w| w.monitor)
     }
 
     /// Single locked check-and-insert, so a window reported twice is not duplicated.
@@ -141,7 +150,9 @@ impl UserAppsManager {
                 data.is_zoomed = is_zoomed;
                 data.is_fullscreen = is_fullscreen;
                 data.rect = rect;
-                data.monitor = monitor;
+                if let Some(monitor) = monitor {
+                    data.monitor = monitor;
+                }
             }
             WindowChange::Foreground => {
                 data.last_foreground_at = now_millis();
@@ -216,4 +227,57 @@ fn now_millis() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use seelen_core::system_state::{ProcessInformation, WindowIdentity};
+
+    use super::*;
+
+    fn window_on(monitor: &str) -> UserAppWindow {
+        let id = WindowIdentity::from_handle(100);
+        UserAppWindow {
+            id,
+            #[allow(deprecated)]
+            hwnd: id,
+            monitor: MonitorId(monitor.to_string()),
+            title: String::new(),
+            app_name: String::new(),
+            is_zoomed: true,
+            is_iconic: false,
+            is_fullscreen: false,
+            umid: None,
+            process: ProcessInformation { id: 1, path: None },
+            prevent_pinning: false,
+            relaunch: None,
+            rect: None,
+            last_foreground_at: 0,
+            attention: WindowAttention::None,
+            badge_icon_path: None,
+            badge_updated_at: 0,
+            badge_value: None,
+        }
+    }
+
+    fn placed_on(monitor: Option<&str>) -> WindowChange {
+        WindowChange::Placement {
+            is_zoomed: false,
+            is_fullscreen: false,
+            rect: None,
+            monitor: monitor.map(|id| MonitorId(id.to_string())),
+        }
+    }
+
+    #[test]
+    fn a_minimized_window_keeps_its_last_monitor() {
+        let manager = UserAppsManager::create();
+        let mut window = window_on("left");
+
+        manager.update_window_data(&mut window, placed_on(None));
+        assert_eq!(window.monitor.0, "left");
+
+        manager.update_window_data(&mut window, placed_on(Some("primary")));
+        assert_eq!(window.monitor.0, "primary");
+    }
 }

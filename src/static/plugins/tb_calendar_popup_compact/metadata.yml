@@ -1,0 +1,13 @@
+id: "@default/calendar-popup-compact"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: FaCalendar
+target: "@seelen/fancy-toolbar"
+plugin:
+  scopes:
+    - Date
+  tooltip: return fullDate
+  template: return time
+  onClickV2: |-
+    trigger("@seelen/calendar-popup");

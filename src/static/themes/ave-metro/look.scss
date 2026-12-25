@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The loud years of the music players: stripes of every color and pink glass.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #f1dae3;
+  --ave-surface: #faf2f5;
+  --ave-chrome: #f5e5eb;
+  --ave-elevated: #fdf9fb;
+  --ave-border: #d6a4b7;
+  --ave-border-strong: #ab5476;
+  --ave-scrollbar: #c27a96;
+
+  --ave-text: #3d0f21;
+  --ave-text-secondary: #601b36;
+  --ave-text-muted: #682b43;
+
+  --ave-accent: #c2185b;
+  --ave-accent-fill: linear-gradient(180deg, #dd1b68, #c2185b 50%, #98104a 51%, #d91b66);
+  --ave-accent-hover: #98104a;
+  --ave-accent-text: #961246;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #f0852a;
+
+  --ave-hover: #f0d6e0;
+  --ave-pressed: #e6bccd;
+  --ave-selected: #f5e5eb;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #f7e9ee 48%, #f1dae3 52%, #f9f0f4);
+  --ave-button: linear-gradient(180deg, #ffffff, #f5e5eb 50%, #eed3dd 51%, #f8edf1);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

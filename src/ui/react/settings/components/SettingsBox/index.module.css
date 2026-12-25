@@ -1,6 +1,7 @@
 .group {
   flex: 1;
-  background-color: light-dark(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.1));
+  background-color: var(--slu-std-bg-light-color);
+  box-shadow: var(--ave-edge-well, inset 0 0 0 1px var(--color-gray-200));
   border-radius: var(--config-border-radius);
   padding: var(--spacing-s);
   overflow: hidden;
@@ -56,7 +57,8 @@
         line-height: 1.4em;
 
         a {
-          color: var(--color-blue-500);
+          color: var(--slu-std-ui-hover-color);
+          text-decoration: underline;
         }
       }
     }
@@ -81,7 +83,7 @@
 
     .content {
       padding-left: var(--spacing-s);
-      border-left: 1.5px solid light-dark(#0002, #fff2);
+      border-left: 1.5px solid var(--color-gray-200);
 
       .label {
         font-size: 0.9rem;

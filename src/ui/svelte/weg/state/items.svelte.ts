@@ -3,7 +3,8 @@ import type { PluginId, WegItem, WegItems } from "@seelen-ui/lib/types";
 import { debounce } from "lodash";
 import { emit, listen } from "@tauri-apps/api/event";
 import type { AppOrFileWegItem, SeparatorWegItem } from "../types.ts";
-import { getWindowsForItem, interactables } from "./windows.svelte.ts";
+import { getRedundantItems, getWindowsForItem } from "./itemWindows.ts";
+import { interactables } from "./windows.svelte.ts";
 import { plugins, wegItems } from "./getters.svelte.ts";
 import { isHorizontalDock } from "./settings.svelte.ts";
 import { stableUUID } from "libs/ui/utils.ts";
@@ -284,11 +285,7 @@ $effect.root(() => {
       (item): item is AppOrFileWegItem => item.type === "AppOrFile",
     );
 
-    const itemsToRemove = new Set(
-      appOrFileItems
-        .filter((item) => !item.pinned && getWindowsForItem(item, windows).length === 0)
-        .map((item) => item.id),
-    );
+    const itemsToRemove = getRedundantItems(appOrFileItems, windows);
 
     const remainingItems = appOrFileItems.filter((item) => !itemsToRemove.has(item.id));
     const uncoveredWindows = windows.filter(

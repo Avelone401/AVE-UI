@@ -7,6 +7,7 @@ target: "@seelen/fancy-toolbar"
 plugin:
   scopes:
     - Date
+  tooltip: return fullDate
   template: return date
   onClickV2: |-
     trigger("@seelen/calendar-popup");

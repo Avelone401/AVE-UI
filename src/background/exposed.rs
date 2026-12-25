@@ -11,7 +11,6 @@ use crate::{
     resources::icon_extractor::{
         request_icon_extraction_from_file, request_icon_extraction_from_umid,
     },
-    utils,
     widgets::{
         permissions::{WidgetPerm, request_widget_permission},
         popups::shortcut_registering::{abort_shortcut_registering, begin_shortcut_registering},
@@ -79,20 +78,6 @@ impl crate::tauri_handlers::Handlers {
         if let Some(path) = path {
             request_icon_extraction_from_file(&path);
         }
-        Ok(())
-    }
-
-    pub async fn check_for_updates() -> Result<bool> {
-        Ok(utils::updater::check_for_updates().await?.is_some())
-    }
-
-    pub async fn install_last_available_update() -> Result<()> {
-        let update = utils::updater::check_for_updates()
-            .await?
-            .ok_or("There is no update available")?;
-        utils::updater::trace_update_intallation(update).await?;
-        get_app_handle().restart();
-        #[allow(unreachable_code)]
         Ok(())
     }
 

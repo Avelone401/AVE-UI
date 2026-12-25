@@ -1,9 +1,12 @@
+pub mod aumid_registry;
 mod devices;
 pub mod event_window;
 pub mod icon;
 pub mod input;
 pub mod msix;
+pub mod protected_data;
 pub mod pwsh;
+pub mod thumbnail;
 pub mod types;
 pub mod undocumented;
 pub mod virtual_desktop;
@@ -13,6 +16,15 @@ pub mod window_badges;
 pub mod wpn_service;
 
 pub use devices::*;
+
+/// Releases unused memory pages of the current process back to Windows.
+#[cfg(windows)]
+pub fn trim_working_set() {
+    use windows::Win32::System::{ProcessStatus::K32EmptyWorkingSet, Threading::GetCurrentProcess};
+    unsafe {
+        let _ = K32EmptyWorkingSet(GetCurrentProcess());
+    }
+}
 
 use itertools::Itertools;
 use slu_utils::windows::{Com, MonitorEnumerator, WindowsString};

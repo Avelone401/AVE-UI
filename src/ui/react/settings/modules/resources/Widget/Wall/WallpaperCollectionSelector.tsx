@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ResourceKind, type WallpaperId } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { wallpapers } from "../../../../state/resources.ts";
 import { resolveDisplayName, ResourcePortrait } from "../../ResourceCard.tsx";
 import { getOrCreateHiddenCollection, getWallpaperCollections } from "./application.ts";
@@ -84,7 +85,7 @@ export function WallpaperCollectionSelector({ value, onChange, style, placeholde
       allowClear
       options={options}
       showSearch={{
-        optionFilterProp: "name",
+        filterOption: (search, option) => matchesSearch(option?.name ?? "", search),
       }}
     />
   );

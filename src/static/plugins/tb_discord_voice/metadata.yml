@@ -1,0 +1,10 @@
+id: "@default/discord-voice"
+metadata:
+  displayName: !extend i18n/display_name.yml
+icon: FaDiscord
+target: "@seelen/fancy-toolbar"
+plugin:
+  scopes:
+    - Discord
+  tooltip: 'return discord.channel === "" ? t("discord.call") : discord.channel'
+  template: !include plugin/template.js

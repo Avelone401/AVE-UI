@@ -10,7 +10,6 @@ use windows::{
         Clipboard, DataPackage, DataPackageOperation, DataPackageView, StandardDataFormats,
     },
     Foundation::{EventHandler, Uri},
-    Security::Cryptography::{CryptographicBuffer, DataProtection::DataProtectionProvider},
     Storage::{IStorageItem, StorageFile, StorageFolder},
     Win32::{
         System::DataExchange::GetClipboardOwner,
@@ -29,12 +28,13 @@ use crate::{
         CapturedContent, ClipboardStore, ClipboardSysEvent, ClipboardSystem,
     },
     utils::constants::SEELEN_COMMON,
-    windows_api::{WindowsApi, event_window::subscribe_to_background_window, input::Keyboard},
+    windows_api::{
+        WindowsApi,
+        event_window::subscribe_to_background_window,
+        input::Keyboard,
+        protected_data::{decrypt, encrypt, sta_call},
+    },
 };
-
-/// Descriptor scoping protected data to the current Windows user account,
-/// on this machine only (equivalent to DPAPI's per-user scope).
-const PROTECTION_DESCRIPTOR: &str = "LOCAL=user";
 
 /// Counts clipboard writes we ourselves originated (via [`WindowsClipboard::set_content`])
 /// that haven't yet been observed via `WM_CLIPBOARDUPDATE`. Incremented right
@@ -219,20 +219,6 @@ fn on_clipboard_update(on_event: EventCallback) {
     });
 }
 
-/// Runs `f` on a fresh STA thread and returns its result.
-/// Blocks the calling thread until the spawned thread finishes.
-fn sta_call<F, T>(f: F) -> Result<T>
-where
-    F: FnOnce() -> Result<T> + Send + 'static,
-    T: Send + 'static,
-{
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        tx.send(Com::run_with_context(f)).ok();
-    });
-    rx.recv().map_err(|e| e.to_string())?
-}
-
 /// Runs `f` on a fresh STA thread, fire-and-forget: does not block the
 /// caller, just logs `context` on failure.
 fn spawn_sta<F>(context: &'static str, f: F)
@@ -401,28 +387,4 @@ fn content_from_view(view: &DataPackageView) -> Result<ClipboardEntryContent> {
     }
 
     Ok(content)
-}
-
-/// Encrypts `plaintext` so that only the current user, on this machine, can
-/// decrypt it back (via [`decrypt`]). Must be called from an STA thread.
-fn encrypt(plaintext: &[u8]) -> Result<Vec<u8>> {
-    let provider =
-        DataProtectionProvider::CreateOverloadExplicit(&HSTRING::from(PROTECTION_DESCRIPTOR))?;
-    let input = CryptographicBuffer::CreateFromByteArray(plaintext)?;
-    let protected = provider.ProtectAsync(&input)?.join()?;
-
-    let mut output = windows_core::Array::<u8>::new();
-    CryptographicBuffer::CopyToByteArray(&protected, &mut output)?;
-    Ok(output.to_vec())
-}
-
-/// Decrypts data previously produced by [`encrypt`]. Must be called from an STA thread.
-fn decrypt(ciphertext: &[u8]) -> Result<Vec<u8>> {
-    let provider = DataProtectionProvider::new()?;
-    let input = CryptographicBuffer::CreateFromByteArray(ciphertext)?;
-    let plain = provider.UnprotectAsync(&input)?.join()?;
-
-    let mut output = windows_core::Array::<u8>::new();
-    CryptographicBuffer::CopyToByteArray(&plain, &mut output)?;
-    Ok(output.to_vec())
 }

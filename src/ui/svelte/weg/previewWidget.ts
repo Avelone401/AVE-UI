@@ -35,18 +35,20 @@ export function dismissPreviewWidget(): void {
   previewRequests.dismiss();
 }
 
+/** With `isHovered` it is opened by hovering the item, only if it still is. Otherwise by a click. */
 export async function triggerPreviewWidget(
   itemEl: HTMLElement,
   windows: UserAppWindow[],
-  hover = false,
+  isHovered?: (itemEl: HTMLElement) => boolean,
 ): Promise<void> {
   const token = previewRequests.beginTrigger();
+  const hover = !!isHovered;
   hoverPreviewItem = hover ? itemEl : null;
   hoverPreviewLeftAt = -Infinity;
   const dockSide = settingsState.position;
 
   const origin = await Widget.self.window.outerPosition();
-  if (!previewRequests.isCurrent(token) || !itemEl.isConnected || (hover && !itemEl.matches(":hover"))) return;
+  if (!previewRequests.isCurrent(token) || !itemEl.isConnected || (isHovered && !isHovered(itemEl))) return;
   const elRect = itemEl.getBoundingClientRect();
 
   const toPhysical = (n: number) => Math.round(n * globalThis.devicePixelRatio);
@@ -100,6 +102,7 @@ export async function triggerPreviewWidget(
         anchorRect: viewRect,
         customArgs: {
           hwnds: windows.map((w) => w.id),
+          openedBy: Widget.self.webview.label,
         },
       },
     }),

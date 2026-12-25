@@ -16,16 +16,13 @@ use windows::{
     },
     core::GUID,
 };
-use winreg::{
-    RegKey,
-    enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
-};
 
 use crate::{
     error::Result,
     system_modules::start::StartMenuManager,
-    windows_api::msix::PackageManifest,
-    windows_api::{WindowsApi, types::AppUserModelId},
+    windows_api::{
+        WindowsApi, aumid_registry::RegisteredAumid, msix::PackageManifest, types::AppUserModelId,
+    },
 };
 
 pub fn activate(
@@ -164,7 +161,7 @@ fn toast_activator_clsid(app_umid: &AppUserModelId) -> Result<String> {
             // FanControl, DSX...) have no start menu shortcut carrying that AUMID, so
             // the shortcut lookup below can't find them. Their CLSID lives in the
             // registry instead.
-            if let Some(clsid) = registered_custom_activator(umid) {
+            if let Some(clsid) = RegisteredAumid::open(umid).and_then(|r| r.custom_activator()) {
                 return Ok(clsid);
             }
             if let Some(item) = StartMenuManager::instance().get_by_file_umid(umid) {
@@ -176,34 +173,6 @@ fn toast_activator_clsid(app_umid: &AppUserModelId) -> Result<String> {
         }
     };
     Err(format!("Unable to get toast activator clsid for: {app_umid:?}").into())
-}
-
-/// Reads `CustomActivator` from `SOFTWARE\Classes\AppUserModelId\<aumid>`, where
-/// Win32 apps register the CLSID of their `INotificationActivationCallback` when they
-/// use a dedicated toast AUMID. HKCU takes precedence over HKLM, matching how the
-/// shell resolves `Classes`.
-fn registered_custom_activator(umid: &str) -> Option<String> {
-    let roots = [
-        (HKEY_CURRENT_USER, r"SOFTWARE\Classes\AppUserModelId"),
-        (HKEY_LOCAL_MACHINE, r"SOFTWARE\Classes\AppUserModelId"),
-    ];
-
-    for (root, subkey) in roots {
-        let Ok(key) = RegKey::predef(root).open_subkey(subkey) else {
-            continue;
-        };
-        let Ok(key) = key.open_subkey(umid) else {
-            continue;
-        };
-        let Ok(clsid) = key.get_value::<String, _>("CustomActivator") else {
-            continue;
-        };
-        let clsid = clsid.trim().trim_start_matches('{').trim_end_matches('}');
-        if !clsid.is_empty() {
-            return Some(clsid.to_owned());
-        }
-    }
-    None
 }
 
 /// Reads the package's `AppxManifest.xml` (via the shared `PackageManifest`

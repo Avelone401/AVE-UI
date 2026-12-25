@@ -9,8 +9,17 @@ use crate::error::Result;
 use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
-/// Public key for minisign verification (same as updater)
-const MINISIGN_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ4QjU1RUI0NEM0NzBERUIKUldUckRVZE10RjYxU0lpaERvdklYL05DVlg0Sk9EVngvaEgzZjMvU1NNemJTZXZ1K0dNVXU3ZkQK";
+/// Minisign public key of AVE UI, set when a signed version is built (see `src/build.rs`).
+const PUBLIC_KEY: Option<&str> = option_env!("AVE_UI_PUBLIC_KEY");
+
+/// How the origin of the checksums file is verified.
+#[derive(Debug, PartialEq)]
+enum SignaturePolicy<'a> {
+    /// The build has no key: damaged or missing files are detected, replaced checksums are not.
+    ChecksumsOnly,
+    /// The checksums must be signed by the owner of this public key.
+    Signed(&'a str),
+}
 
 pub async fn ensure_bundle_files_integrity(app: &tauri::AppHandle) -> Result<()> {
     log::trace!("Validating bundle files integrity");
@@ -19,23 +28,26 @@ pub async fn ensure_bundle_files_integrity(app: &tauri::AppHandle) -> Result<()>
     let static_path = install_dir.join("static");
 
     let checksums_path = install_dir.join("SHA256SUMS");
-    let signature_path = install_dir.join("SHA256SUMS.sig");
-
-    if !signature_path.exists() {
-        return Err("Signature file not found".into());
-    }
-
     if !checksums_path.exists() {
         return Err("Checksums file not found".into());
     }
 
-    // Skip signature validation in development mode
-    if !crate::is_local_dev() {
-        verify_external_signature(&checksums_path, &signature_path, MINISIGN_PUBLIC_KEY)?;
+    if let SignaturePolicy::Signed(public_key) = signature_policy(PUBLIC_KEY)
+        && !crate::is_local_dev()
+    {
+        let signature_path = install_dir.join("SHA256SUMS.sig");
+        verify_external_signature(&checksums_path, &signature_path, public_key)?;
     }
     validate_directory_checksums(&static_path, &checksums_path).await?;
 
     Ok(())
+}
+
+fn signature_policy(public_key: Option<&str>) -> SignaturePolicy<'_> {
+    match public_key {
+        Some(key) if !key.is_empty() => SignaturePolicy::Signed(key),
+        _ => SignaturePolicy::ChecksumsOnly,
+    }
 }
 
 async fn validate_directory_checksums(base_path: &Path, checksums_path: &Path) -> Result<()> {
@@ -103,4 +115,19 @@ pub fn show_bundle_integrity_dialog(app: &tauri::AppHandle) {
         .title(t!("runtime.files_integrity_title"))
         .kind(MessageDialogKind::Error)
         .blocking_show();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn signature_is_only_required_by_builds_with_a_key() {
+        assert_eq!(signature_policy(None), SignaturePolicy::ChecksumsOnly);
+        assert_eq!(signature_policy(Some("")), SignaturePolicy::ChecksumsOnly);
+        assert_eq!(
+            signature_policy(Some("key")),
+            SignaturePolicy::Signed("key")
+        );
+    }
 }

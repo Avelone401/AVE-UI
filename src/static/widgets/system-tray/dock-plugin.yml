@@ -7,6 +7,6 @@ target: "@seelen/weg"
 plugin:
   render: !include dock_plugin.js
   tooltip: |-
-    return "System Tray";
+    return t("modules.system_tray");
   onClick: |-
     trigger("@seelen/system-tray");

@@ -36,6 +36,9 @@ subscribe(SeelenEvent.DarkModeChanged, darkMode.setByPayload);
 
 const nightLightEnabled = lazyRune(() => invoke(SeelenCommand.SystemGetNightLightEnabled));
 
+const gameMode = lazyRune(() => invoke(SeelenCommand.StateGetGameMode));
+subscribe(SeelenEvent.StateGameModeChanged, gameMode.setByPayload);
+
 await Promise.all([
   mediaDevices.init(),
   radios.init(),
@@ -43,6 +46,7 @@ await Promise.all([
   monitors.init(),
   darkMode.init(),
   nightLightEnabled.init(),
+  gameMode.init(),
 ]);
 
 class State {
@@ -69,6 +73,12 @@ class State {
   }
   set nightLightEnabled(value: boolean) {
     nightLightEnabled.value = value;
+  }
+  get gameMode(): boolean {
+    return gameMode.value;
+  }
+  set gameMode(value: boolean) {
+    gameMode.value = value;
   }
 }
 export const state = new State();

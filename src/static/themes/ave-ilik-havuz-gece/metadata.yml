@@ -1,0 +1,14 @@
+id: "@ave/ilik-havuz-gece"
+metadata:
+  displayName:
+    en: Warm Pool Night
+    tr: Ilık Havuz Gece
+  description:
+    en: "The pool with its lights low: dark sand and green water."
+    tr: "Işıkları kısılmış havuz: koyu kum ve yeşil su."
+  tags:
+    - ave
+    - dark
+# the whole app follows it, also the settings window
+colorScheme: dark
+sharedStyles: !include look.scss

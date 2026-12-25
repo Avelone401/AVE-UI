@@ -1,3 +1,6 @@
+// Opt-in native Rust toolbar (Direct2D). Disabled by default (`fancyToolbar.native = false`).
+pub mod native;
+
 use crate::{error::Result, platform::monitor::Monitor, state::FULL_STATE};
 
 #[allow(dead_code)]

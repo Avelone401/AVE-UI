@@ -5,6 +5,7 @@ import { monitors } from "./system";
 import { cloneDeep } from "lodash";
 import i18n from "../i18n";
 import { hasPermissionsChanges, restorePermissionsToLastSaved, savePermissions } from "./permissions";
+import type { Settings } from "@seelen-ui/lib/types";
 
 export const DEFAULT_SETTINGS = await invoke(SeelenCommand.StateGetDefaultSettings);
 
@@ -31,7 +32,7 @@ export async function saveSettings() {
     }
   } catch (error) {
     Modal.error({
-      title: "Error on Save",
+      title: i18n.t("save_error"),
       content: String(error),
       centered: true,
     });
@@ -66,7 +67,7 @@ export async function saveSettings() {
     });
   } catch (error) {
     Modal.error({
-      title: "Error on Save",
+      title: i18n.t("save_error"),
       content: String(error),
       centered: true,
     });
@@ -75,15 +76,21 @@ export async function saveSettings() {
 
 const defaultMonitorConfig = await invoke(SeelenCommand.StateGetDefaultMonitorSettings);
 effect(() => {
-  const sanitized = settings.peek();
-  for (const monitor of monitors.value) {
-    if (!sanitized.monitorsV3[monitor.id]) {
-      sanitized.monitorsV3[monitor.id] = cloneDeep(defaultMonitorConfig);
-    }
+  const missing = monitors.value.filter(({ id }) => !settings.peek().monitorsV3[id]);
+  if (missing.length === 0) {
+    return;
   }
+  const withMissing = (state: Settings): Settings => ({
+    ...state,
+    monitorsV3: {
+      ...state.monitorsV3,
+      ...Object.fromEntries(missing.map(({ id }) => [id, cloneDeep(defaultMonitorConfig)])),
+    },
+  });
+  // on both, otherwise what the user hasn't saved yet would look like saved
   batch(() => {
-    settings.value = sanitized;
-    initialSettings.value = JSON.stringify(sanitized);
+    initialSettings.value = JSON.stringify(withMissing(JSON.parse(initialSettings.peek())));
+    settings.value = withMissing(settings.peek());
   });
 });
 

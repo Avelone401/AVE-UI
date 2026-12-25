@@ -7,7 +7,8 @@ use seelen_core::{handlers::SeelenEvent, system_state::User};
 
 use crate::{app::emit_to_webviews, state::FULL_STATE};
 
-use self::{application::UserManager, domain::UserEvent};
+pub use self::application::UserManager;
+use self::domain::UserEvent;
 
 /// Manager instance, bridging its events to the webviews on first access.
 fn get_manager() -> &'static UserManager {
@@ -25,7 +26,7 @@ fn get_manager() -> &'static UserManager {
 /// Streaming mode hides the personal data from the webviews.
 fn redact_user(mut user: User) -> User {
     if FULL_STATE.load().settings.streaming_mode {
-        user.email = Some("***@seelen.io".to_string());
+        user.email = Some("***@***".to_string());
     }
     user
 }

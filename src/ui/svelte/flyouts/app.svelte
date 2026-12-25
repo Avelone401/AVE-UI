@@ -26,6 +26,15 @@
     return gState.mediaOutputs.find((o) => o.isDefaultMultimedia);
   });
 
+  // the app controlled by the volume keys, after using them
+  let usedChannel = $derived(gState.usedSoundChannel);
+  let channelOutput = $derived(
+    gState.mediaOutputs.find((o) => o.id === usedChannel?.deviceId),
+  );
+  let channelSession = $derived(
+    channelOutput?.sessions.find((s) => s.instanceId === usedChannel?.sessionId),
+  );
+
   let recomendedPlayer = $derived.by(() => {
     return gState.mediaPlaying.find((p) => p.default);
   });
@@ -73,6 +82,7 @@
   const prev = {
     volume,
     muted,
+    usedChannel,
     playingTitle,
     brightnessLevels,
     activeWorkspace,
@@ -96,6 +106,15 @@
       output
     ) {
       lastChanged = "mediaDevices";
+      somethingChanged = true;
+    }
+
+    if (
+      ConfigState.config.showVolumeChange &&
+      prev.usedChannel !== usedChannel &&
+      channelSession
+    ) {
+      lastChanged = "soundChannel";
       somethingChanged = true;
     }
 
@@ -154,6 +173,7 @@
 
     // Hide immediately when the currently displayed flyout loses its data source.
     if (
+      (lastChanged === "soundChannel" && !channelSession) ||
       (lastChanged === "mediaPlaying" && !recomendedPlayer) ||
       (lastChanged === "notification" && !notification)
     ) {
@@ -164,6 +184,7 @@
 
     prev.volume = volume;
     prev.muted = muted;
+    prev.usedChannel = usedChannel;
     prev.playingTitle = playingTitle;
     prev.brightnessLevels = brightnessLevels;
     prev.activeWorkspace = activeWorkspace;
@@ -187,6 +208,10 @@
 
   {#if lastChanged === "mediaDevices" && output}
     <MediaDevices {output} {orientation} />
+  {/if}
+
+  {#if lastChanged === "soundChannel" && channelOutput && channelSession}
+    <MediaDevices output={channelOutput} session={channelSession} {orientation} />
   {/if}
 
   {#if lastChanged === "brightness" && brightnessMonitor}

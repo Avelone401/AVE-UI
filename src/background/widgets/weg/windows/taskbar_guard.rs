@@ -1,4 +1,4 @@
-//! Loads the `taskbar_guard` component of `sluhk.dll` into `explorer.exe` for
+//! Loads the `taskbar_guard` component of `avehk.dll` into `explorer.exe` for
 //! `Shell_TrayWnd` and `Shell_SecondaryTrayWnd`. See `src/hook_dll/src/taskbar_guard.rs` and
 //! `slu_ipc::taskbar_guard` for the in-process subclass and protocol.
 
@@ -14,6 +14,7 @@ use std::{
 };
 
 use slu_ipc::{
+    identity::{HOOK_DLL, HOOK_DLL_STEM},
     messages::SvcAction,
     taskbar_guard::{ATTACH_MESSAGE, DETACH_MESSAGE, HOOK_PROC},
 };
@@ -39,7 +40,6 @@ use crate::{
     windows_api::WindowsApi,
 };
 
-const DLL_NAME: &str = "sluhk.dll";
 const DLL_FOLDER: &str = "taskbar-guard";
 const SEND_TIMEOUT_MS: u32 = 1500;
 /// Checks run after every attach request, even if the first one succeeded: explorer can create
@@ -145,7 +145,7 @@ enum GuardCommand {
     Detach(mpsc::Sender<bool>),
 }
 
-/// Registered messages shared with `sluhk.dll`.
+/// Registered messages shared with `avehk.dll`.
 struct Messages {
     attach: u32,
     detach: u32,
@@ -393,13 +393,13 @@ fn prepare_dll() -> Result<(PathBuf, File)> {
     let source = exe
         .parent()
         .ok_or("Failed to get executable directory")?
-        .join(DLL_NAME);
+        .join(HOOK_DLL);
     if !source.exists() {
         return Err(format!("DLL not found at {}", source.display()).into());
     }
     let content = std::fs::read(&source)?;
     let hash = calculate_sha256(&content);
-    let primary_name = format!("sluhk-{hash}.dll");
+    let primary_name = format!("{HOOK_DLL_STEM}-{hash}.dll");
 
     let dir = SEELEN_COMMON.app_temp_dir().join(DLL_FOLDER);
     std::fs::create_dir_all(&dir)?;
@@ -424,7 +424,7 @@ fn prepare_dll() -> Result<(PathBuf, File)> {
     // sharing the file for read-only DLL loading.
     let pid = std::process::id();
     for idx in 0u32..8 {
-        let name = format!("sluhk-{hash}-{pid}-{idx}.dll");
+        let name = format!("{HOOK_DLL_STEM}-{hash}-{pid}-{idx}.dll");
         let candidate = dir.join(&name);
         if write_exclusive(&candidate, &content).is_ok()
             && let Some(locked) = open_verified_dll(&candidate, &content)
@@ -492,7 +492,7 @@ fn remove_old_copies(dir: &Path, keep: &str) {
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if name != keep && name.starts_with("sluhk-") && name.ends_with(".dll") {
+        if name != keep && name.starts_with(HOOK_DLL_STEM) && name.ends_with(".dll") {
             let _ = std::fs::remove_file(entry.path());
         }
     }

@@ -1,0 +1,14 @@
+id: "@ave/piknik"
+metadata:
+  displayName:
+    en: Picnic
+    tr: Piknik
+  description:
+    en: A sunny day with ink outlines.
+    tr: Mürekkep çizgili güneşli bir gün.
+  tags:
+    - ave
+    - light
+# the whole app follows it, also the settings window
+colorScheme: light
+sharedStyles: !include look.scss

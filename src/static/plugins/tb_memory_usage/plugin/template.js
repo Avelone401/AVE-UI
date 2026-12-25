@@ -1,3 +1,7 @@
+if (self.id.endsWith("-compact")) {
+  return Icon({ name: "FaMemory" });
+}
+
 const units = ["KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
 
 let total = memory.total;

@@ -9,7 +9,7 @@ return Group({
     const isActive = w.id === activeWorkspace;
 
     return Button({
-      tooltip: w.name || `Workspace ${idx + 1}`,
+      tooltip: w.name || t("placeholder.workspace", { 0: idx + 1 }),
       content: "",
       style: {
         padding: 0,

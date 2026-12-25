@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="72" height="66" viewBox="0 0 72 66">
+  <defs>
+    <g id="robot" fill="none" stroke-width="1.300" stroke-linejoin="round">
+      <path d="M-18-11h36v22h-36z"/>
+      <path d="M0-11v-5M-18-3l-8 6.500 8 3M18-6l8-.5-8 7"/>
+      <circle cy="-18.500" r="2.500"/>
+      <circle cx="-28.500" cy="4" r="2.500"/>
+      <circle cx="28.500" cy="-7" r="2.500"/>
+      <circle cx="-8.500" cy="-3.500" r="4.500"/>
+      <circle cx="8.500" cy="-3.500" r="4.500"/>
+      <path d="M-13-3.500h9M4-3.500h9M-8.500-8v9M8.500-8v9" stroke-width="1"/>
+      <path d="M-7.500 11V5h15v6M-2.500 5v6M2.500 5v6"/>
+    </g>
+  </defs>
+  <path fill="#60609e" d="M0 0h72v66H0z"/>
+  <use xlink:href="#robot" stroke="#525289" transform="translate(36.800 35.800) rotate(-15)"/>
+  <use xlink:href="#robot" stroke="#7777b4" transform="translate(36 35) rotate(-15)"/>
+</svg>

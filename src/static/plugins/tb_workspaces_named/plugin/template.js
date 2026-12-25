@@ -8,7 +8,7 @@ return Group({
   content: activeRow.map((w, idx) => {
     const isActive = w.id === activeWorkspace;
     return Button({
-      content: w.name || `Workspace ${idx + 1}`,
+      content: w.name || t("placeholder.workspace", { 0: idx + 1 }),
       style: {
         fontWeight: 600,
         color: isActive ? "var(--system-accent-color)" : "currentColor",

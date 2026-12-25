@@ -17,7 +17,7 @@ plugin:
           : volume != 0
             ? Icon({ name: "IoVolumeLowOutline" })
             : Icon({ name: "IoVolumeOffOutline" })
-  tooltip: 'return [t("placeholder.volume"), ": ", (volume * 100).toFixed(0), "%"]'
+  tooltip: 'return [t("placeholder.volume"), ": ", formatPercent(volume * 100)]'
   onClick: |-
     trigger("@seelen/media-popup");
   onWheelUp: |-

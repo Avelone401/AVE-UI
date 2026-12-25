@@ -1,4 +1,5 @@
 import { ResourceKind, type Theme, type ThemeId, type Widget } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Switch, Tooltip } from "antd";
 import { Reorder } from "framer-motion";
@@ -11,33 +12,22 @@ import cs from "../infra.module.css";
 import { settings } from "../../../state/mod.ts";
 import { themes, widgets } from "../../../state/resources.ts";
 
-const DEFAULT_THEME = "@default/theme" as ThemeId;
-
-function setActiveThemes(payload: ThemeId[]) {
-  const active = new Set(payload);
-  for (const id of payload) {
-    if (!themes.value.some((x) => x.id === id)) {
-      active.delete(id);
-    }
-  }
-  settings.value = { ...settings.value, activeThemes: Array.from(active) };
-}
-
 import { resolveDisplayName, ResourceCard, ResourceListHeader } from "../ResourceCard.tsx";
 import { ResourceText } from "libs/ui/react/components/ResourceText/index.tsx";
 import { cx } from "../../shared/utils/app.ts";
+import { DEFAULT_THEME, onlyInstalled, toggleTheme } from "./domain.ts";
+
+function setActiveThemes(activeThemes: ThemeId[]) {
+  settings.value = { ...settings.value, activeThemes };
+}
 
 export function ThemesView() {
   const activeIds = settings.value.activeThemes;
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState("");
 
-  function toggleTheme(themeId: ThemeId) {
-    if (activeIds.includes(themeId)) {
-      setActiveThemes(activeIds.filter((x) => x !== themeId));
-    } else {
-      setActiveThemes([...activeIds, themeId]);
-    }
+  function onToggle(themeId: ThemeId) {
+    setActiveThemes(toggleTheme(activeIds, themeId, themes.value));
   }
 
   // Stored order is lowest -> highest priority (later themes override earlier ones) with the
@@ -46,14 +36,12 @@ export function ThemesView() {
   const reorderableIds = activeIds.filter((x) => x !== DEFAULT_THEME).toReversed();
 
   function onReorder(displayed: ThemeId[]) {
-    setActiveThemes([DEFAULT_THEME, ...displayed.toReversed()]);
+    setActiveThemes(onlyInstalled([DEFAULT_THEME, ...displayed.toReversed()], themes.value));
   }
 
   const allFiltered = search
     ? themes.value.filter((theme) =>
-      resolveDisplayName(theme.metadata.displayName, i18n.language)
-        .toLowerCase()
-        .includes(search.toLowerCase())
+      matchesSearch(resolveDisplayName(theme.metadata.displayName, i18n.language), search)
     )
     : themes.value;
 
@@ -87,7 +75,7 @@ export function ThemesView() {
               <ThemeItem
                 key={theme.id}
                 theme={theme}
-                onToggle={() => toggleTheme(theme.id)}
+                onToggle={() => onToggle(theme.id)}
                 checked
                 widgets={widgets.value}
               />
@@ -108,7 +96,7 @@ export function ThemesView() {
           <ThemeItem
             key={theme.id}
             theme={theme}
-            onToggle={() => toggleTheme(theme.id)}
+            onToggle={() => onToggle(theme.id)}
             checked={false}
             widgets={widgets.value}
           />

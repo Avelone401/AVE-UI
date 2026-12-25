@@ -1,13 +1,47 @@
-default_multimedia_volume: Multimedya Sesi
+channels:
+  title: Ses kanalları
+  hint: Klavyedeki ses düğmesi veya tuşları yıldızlı kanalı ayarlar.
+  make_primary: Ses düğmesi veya tuşları bunu ayarlasın
+  primary_not_playing: >-
+    {{name}} şu an ses çalmıyor. Çalana kadar ses düğmesi veya tuşları
+    bilgisayarın sesini ayarlar.
+default_multimedia_volume: Medya ses düzeyi
 device:
   channel:
     system: Sistem sesleri
   comunications: İletişim
-  missing: Eksik Cihaz
-  mixer: Hacim Karıştırıcı
-  multimedia: Multimedya
-  settings: Diğer Cihaz Ayarları
-  volume: Cihaz Sesi
-input_devices: Giriş cihazları
-output_devices: Çıkış cihazları
-players: Medya Oynatıcıları
+  input_settings: Diğer giriş ayarları
+  microphone: Mikrofon
+  missing: Cihaz bulunamadı
+  mixer: Ses karıştırıcısı
+  multimedia: Medya
+  no_input: Bu cihazın girişi (mikrofonu) yok
+  no_output: Bu cihazın çıkışı yok
+  output_settings: Diğer çıkış ayarları
+  settings: Diğer ses cihazı ayarları
+  volume: Cihaz ses düzeyi
+equalizer:
+  choose_devices: Cihazları seç
+  failed: Ayar kaydedilemedi, ses değişmedi.
+  get: İndirme sayfasını aç
+  not_attached: >-
+    Equalizer APO bu cihaza bağlı değil. Cihazı seçtikten sonra bilgisayarı
+    yeniden başlatmak gerekebilir.
+  not_installed: Ekolayzer için ücretsiz Equalizer APO programı gerekiyor.
+  preset: Hazır ayar
+  presets:
+    bass: Bas
+    custom: Özel
+    electronic: Elektronik
+    flat: Düz
+    rock: Rock
+    treble: Tiz
+    voice: Konuşma
+  title: Ekolayzer
+devices: Ses cihazları
+players: Medya oynatıcılar
+media:
+  previous: Önceki parça
+  play: Oynat
+  pause: Duraklat
+  next: Sonraki parça

@@ -1,22 +1,29 @@
 <script lang="ts">
   import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
   import type { ContextMenu, ContextMenuItem, PluginId, WidgetId } from "@seelen-ui/lib/types";
-  import { Alignment, FancyToolbarSide } from "@seelen-ui/lib/types";
+  import { Alignment, FancyToolbarSide, SeelenWegSide } from "@seelen-ui/lib/types";
   import { DragDropProvider, DragOverlay } from "@dnd-kit/svelte";
   import { move } from "@dnd-kit/helpers";
   import { onDestroy, onMount } from "svelte";
   import { BackgroundByLayers } from "libs/ui/svelte/components/BackgroundByLayers";
+  import { BarItem, resolveBarItem, setBarItemHost } from "libs/ui/svelte/components/BarItem";
+  import { isDockOnMonitor } from "libs/ui/dockLayout.ts";
   import { getResourceText } from "libs/ui/react/utils/index.ts";
   import { createDragDropManager } from "libs/ui/dnd.ts";
+  import { buildHelpersMenu, listenHelpersMenu } from "libs/ui/svelte/utils/helperPrograms.ts";
   import { locale, t } from "../i18n/index.ts";
   import { listToGroups, plugins, restoreStateToDefault, toolbarActions, toolbarState } from "../state/items.svelte.ts";
+  import { currentMonitorId, settings } from "../state/getters.svelte.ts";
   import { settingsState } from "../state/settings.svelte.ts";
   import { hiddenByAutohide, setToolbarIsDraggingItem } from "../state/hidden.svelte.ts";
   import { windowsState } from "../state/windows.svelte.ts";
+  import { itemHost } from "../itemHost.ts";
   import { matchIds } from "../utils.ts";
   import ItemsGroup from "./ItemsGroup.svelte";
   import CornerAction from "./CornerAction.svelte";
-  import Item from "./Item.svelte";
+
+  setBarItemHost(itemHost);
+  listenHelpersMenu(() => settings.value.helperPrograms);
 
   // Workaround for https://github.com/clauderic/dnd-kit/issues/2112
   const manager = createDragDropManager();
@@ -50,7 +57,13 @@
   onMount(() => {
     Widget.self.webview
       .listen(onContextMenuClickEvent, ({ payload }) => {
-        const { key } = payload as any;
+        const { key, value } = payload as any;
+        if (key === "dock_hidden") {
+          invoke(SeelenCommand.WegSetBehavior, { hidden: value });
+        }
+        if (key === "dock_merge") {
+          invoke(SeelenCommand.WegSetBehavior, { replaceToolbar: true });
+        }
         if (key === "reoder") {
           toolbarState.state = {
             ...toolbarState.state,
@@ -77,7 +90,8 @@
       .listen(onTogglePluginEvent, ({ payload }) => {
         const { key: pluginId, checked } = payload as any;
         if (checked) {
-          toolbarActions.addItem(pluginId);
+          // the menu would still show the check of the item that left
+          if (toolbarActions.addItem(pluginId)) closeContextMenu();
         } else {
           toolbarActions.removeItem(pluginId);
         }
@@ -91,6 +105,38 @@
     unlistenContextMenuClick?.();
     unlistenTogglePlugin?.();
   });
+
+  function closeContextMenu() {
+    for (const instanceId of [modulesIdentifier, identifier]) {
+      invoke(SeelenCommand.DismissWidget, { id: "@seelen/context-menu" as WidgetId, instanceId });
+    }
+  }
+
+  function getDockItems(): ContextMenuItem[] {
+    if (!isDockOnMonitor(settings.value, currentMonitorId)) return [];
+
+    const dock = settings.value.byWidget["@seelen/weg"];
+    const items: ContextMenuItem[] = [
+      {
+        type: "Item",
+        key: "dock_hidden",
+        value: !dock.hidden,
+        icon: dock.hidden ? "LuEye" : "LuEyeOff",
+        label: $t(dock.hidden ? "context_menu.dock_show" : "context_menu.dock_hide"),
+        callbackEvent: onContextMenuClickEvent,
+      },
+    ];
+    if (dock.position === SeelenWegSide.Top || dock.position === SeelenWegSide.Bottom) {
+      items.push({
+        type: "Item",
+        key: "dock_merge",
+        icon: "LuPanelBottom",
+        label: $t("context_menu.dock_merge"),
+        callbackEvent: onContextMenuClickEvent,
+      });
+    }
+    return [...items, { type: "Separator" }];
+  }
 
   function buildContextMenu(): ContextMenu {
     const language = locale.value;
@@ -129,6 +175,8 @@
           ],
         },
         { type: "Separator" },
+        ...getDockItems(),
+        buildHelpersMenu(settings.value.helperPrograms, $t),
         {
           type: "Item",
           key: "reoder",
@@ -186,13 +234,7 @@
 
   function resolveOverlayModule(sourceId: string) {
     const entry = toolbarState.items.find((i) => matchIds(i, sourceId));
-    if (!entry) return null;
-    if (typeof entry === "string") {
-      const plugin = plugins.value.find((p) => p.id === entry);
-      if (!plugin) return null;
-      return { ...(plugin.plugin as any), id: entry };
-    }
-    return entry;
+    return entry ? resolveBarItem(entry, plugins.value)?.module : null;
   }
 
   function resolveOverlayPlacement(sourceId: string) {
@@ -229,7 +271,7 @@
       {#snippet children(source)}
         {@const module = resolveOverlayModule(source.id as string)}
         {#if module}
-          <Item {module} placement={resolveOverlayPlacement(source.id as string)} />
+          <BarItem {module} placement={resolveOverlayPlacement(source.id as string)} />
         {/if}
       {/snippet}
     </DragOverlay>

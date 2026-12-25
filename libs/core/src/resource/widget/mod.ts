@@ -349,7 +349,7 @@ export class Widget extends WidgetBasics {
     const { show = !this.def.lazy } = options;
 
     const alreadyVisible = await this.window.isVisible();
-    this._visible = alreadyVisible;
+    this.setVisible(alreadyVisible);
     globalThis.document.documentElement.toggleAttribute("data-widget-hidden", !alreadyVisible);
     // pre-compute styles
     globalThis.getComputedStyle(globalThis.document.documentElement).opacity;

@@ -10,6 +10,8 @@ import { SeelenCommand, SeelenEvent, type UnSubscriber } from "../../handlers/mo
 import { List } from "../../utils/List.ts";
 import { newFromInvoke, newOnEvent } from "../../utils/State.ts";
 import { Widget } from "../widget/mod.ts";
+import { assetsToCssVariables } from "./assets.ts";
+import { convertFileSrc } from "@tauri-apps/api/core";
 
 export class ThemeList extends List<ITheme> {
   static getAsync(): Promise<ThemeList> {
@@ -76,7 +78,8 @@ export class Theme {
         .replaceAll("@", "")
         .replaceAll(/[^a-zA-Z0-9\-\_]/g, "_");
 
-    styles += `@layer ${layerName}-shared {\n${this.sharedStyles}\n}\n`;
+    const assets = assetsToCssVariables(this.assets, convertFileSrc);
+    styles += `@layer ${layerName}-shared {\n:root {${assets}}\n${this.sharedStyles ?? ""}\n}\n`;
 
     const variablesContent = Object.entries(varValues)
       .filter(([name, _value]) => isValidCssVariableName(name))

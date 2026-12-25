@@ -98,8 +98,7 @@ impl SystemInfo {
             network_changed(o, n)
         })
         .then(|| Self::send(SystemInfoEvent::NetworkChanged));
-        update_if(&self.last_memory, self.read_memory(), memory_changed)
-            .then(|| Self::send(SystemInfoEvent::MemoryChanged));
+        self.refresh_memory();
         update_if(&self.last_cores, self.read_cores(), |o, n| {
             cores_changed(o, n)
         })
@@ -108,6 +107,13 @@ impl SystemInfo {
             update_if(&self.last_gpus, gpus, |o, n| gpus_changed(o, n))
                 .then(|| Self::send(SystemInfoEvent::GpusChanged));
         }
+    }
+
+    /// Reads the memory now, without waiting for the next interval.
+    pub fn refresh_memory(&self) -> Memory {
+        update_if(&self.last_memory, self.read_memory(), memory_changed)
+            .then(|| Self::send(SystemInfoEvent::MemoryChanged));
+        self.memory()
     }
 
     fn read_disks(&self) -> Vec<Disk> {

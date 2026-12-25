@@ -1,6 +1,8 @@
 id: "@default/wallpaper-2026"
 type: layered
 metadata:
-  displayName: Seelen UI 2026
+  displayName:
+    en: Liquid
+    tr: Akışkan
 html: !include bg.html
 css: !include styles.css

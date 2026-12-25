@@ -3,10 +3,14 @@ pub mod by_monitor;
 pub mod by_theme;
 pub mod by_wallpaper;
 pub mod by_widget;
+pub mod helpers;
 pub mod settings_by_app;
 pub mod shortcuts;
+pub mod sound;
 
+pub use helpers::*;
 pub use settings_by_app::*;
+pub use sound::*;
 
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -39,6 +43,8 @@ use crate::{
 pub struct FancyToolbarSettings {
     /// enable or disable the fancy toolbar
     pub enabled: bool,
+    /// Draw the toolbar natively in Rust (Direct2D) without a WebView (experimental, opt-in).
+    pub native: bool,
     /// Key overrides for widget-declared shortcuts (`shortcut_id -> keys`).
     #[serde(rename = "$shortcuts")]
     pub shortcuts: Option<std::collections::HashMap<String, Vec<String>>>,
@@ -65,6 +71,7 @@ impl Default for FancyToolbarSettings {
     fn default() -> Self {
         Self {
             enabled: true,
+            native: false,
             shortcuts: None,
             item_size: 16,
             padding: 8,
@@ -175,6 +182,11 @@ pub enum SeelenWegSide {
 pub struct SeelenWegSettings {
     /// enable or disable the seelenweg
     pub enabled: bool,
+    /// Hidden by the user: whatever the hide mode is, only the user brings the dock back.
+    pub hidden: bool,
+    /// Use the dock as the only bar of the screen: it takes the whole width, shows the status items
+    /// of the toolbar too and the toolbar goes away. It has no effect on the left and right sides.
+    pub replace_toolbar: bool,
     /// Key overrides for widget-declared shortcuts (`shortcut_id -> keys`).
     #[serde(rename = "$shortcuts")]
     pub shortcuts: Option<std::collections::HashMap<String, Vec<String>>>,
@@ -211,7 +223,7 @@ pub struct SeelenWegSettings {
     pub show_on_shell_focus: bool,
     /// Show the auto-hidden dock when a window requests attention
     pub reveal_on_attention: WegAttentionReveal,
-    /// show end task button on context menu (needs developer mode enabled)
+    /// show the end task option on the context menu of the opened apps
     pub show_end_task: bool,
     /// Action to perform when middle-clicking a dock item
     pub middle_click_action: WegMiddleClickAction,
@@ -221,6 +233,8 @@ impl Default for SeelenWegSettings {
     fn default() -> Self {
         Self {
             enabled: true,
+            hidden: false,
+            replace_toolbar: false,
             shortcuts: None,
             mode: SeelenWegMode::MinContent,
             hide_mode: HideMode::OnOverlap,
@@ -236,8 +250,9 @@ impl Default for SeelenWegSettings {
             delay_to_show: 100,
             delay_to_hide: 800,
             show_on_shell_focus: true,
-            reveal_on_attention: WegAttentionReveal::UntilActivated,
-            show_end_task: false,
+            // coming out over the window in use has to be a choice of the user
+            reveal_on_attention: WegAttentionReveal::Never,
+            show_end_task: true,
             split_windows: false,
             middle_click_action: WegMiddleClickAction::OpenNewInstance,
         }
@@ -245,9 +260,18 @@ impl Default for SeelenWegSettings {
 }
 
 impl SeelenWegSettings {
-    /// total height or width of the dock, depending on the Position
+    /// total height or width of the dock, depending on the Position.\
+    /// note: on update of this function check `libs/ui/dockLayout.ts`, both should give the same.
     pub fn total_size(&self) -> u32 {
+        if self.is_single_bar() {
+            return self.size + (self.padding / 2) * 2;
+        }
         self.size + (self.padding * 2) + (self.margin * 2)
+    }
+
+    /// The items of the toolbar are only made for horizontal bars.
+    pub fn is_single_bar(&self) -> bool {
+        self.replace_toolbar && matches!(self.position, SeelenWegSide::Top | SeelenWegSide::Bottom)
     }
 }
 
@@ -409,6 +433,9 @@ pub struct SeelenWallSettings {
     pub interval: u32,
     /// randomize order
     pub randomize: bool,
+    /// change to the next wallpaper with a double click on an empty spot of the desktop, or with
+    /// the entry added to its right click menu
+    pub change_from_desktop: bool,
     /// collection id, if none default wallpaper will be used
     pub default_collection: Option<uuid::Uuid>,
     /// multimonitor behaviour
@@ -431,6 +458,7 @@ impl Default for SeelenWallSettings {
             shortcuts: None,
             interval: 300, // 5min
             randomize: false,
+            change_from_desktop: true,
             default_collection: None,
             multimonitor_behaviour: MultimonitorBehaviour::PerMonitor,
             use_accent_color: false,
@@ -497,6 +525,9 @@ pub struct Settings {
     pub old_active_themes: Vec<String>,
     /// list of selected themes
     pub active_themes: Vec<ThemeId>,
+    /// The looks with their own accent color use the one of the system instead. They always do it
+    /// while the system takes it from the wallpaper (`use_accent_color`)
+    pub themes_follow_accent: bool,
     /// list of selected icon packs
     pub active_icon_packs: Vec<IconPackId>,
     /// enable or disable dev tools tab in settings
@@ -507,6 +538,8 @@ pub struct Settings {
     pub language: String,
     /// MomentJS date format
     pub date_format: String,
+    /// Show the seconds on the clock of the bar while the mouse is over it
+    pub seconds_on_hover: bool,
     /// Start of week for calendar
     pub start_of_week: StartOfWeek,
     /// Updater Settings
@@ -545,6 +578,14 @@ pub struct Settings {
     pub suspend_on_game_mode: bool,
     /// Allow editing read-only shortcuts (e.g. system overrides). Only effective when dev_tools is enabled.
     pub unlock_shortcuts: bool,
+    /// Sound channel controlled by the volume keys (or the knob) of the keyboard. Without one
+    /// Windows keeps those keys, they change the volume of the computer.
+    pub primary_sound_channel: Option<SoundChannel>,
+    /// Programs of other developers that are started from the menu of the bar.
+    pub helper_programs: Vec<HelperProgram>,
+    /// Id of the application that the user created on Discord to connect it with the item of the
+    /// bar. It is public, the connection still has to be accepted on Discord.
+    pub discord_application_id: String,
 }
 
 impl Default for Settings {
@@ -555,12 +596,14 @@ impl Default for Settings {
             shortcuts: SluShortcutsSettings::default(),
             drpc: false,
             old_active_themes: Vec::new(),
-            active_themes: vec!["@default/theme".into()],
+            active_themes: vec!["@default/theme".into(), "@ave/koyu".into()],
             active_icon_packs: vec!["@system/icon-pack".into()],
             monitors_v3: HashMap::new(),
             dev_tools: false,
             language: Self::get_app_language(),
-            date_format: "ddd D MMM, hh:mm A".to_owned(),
+            date_format: default_date_format(&Self::get_app_language()).to_owned(),
+            seconds_on_hover: true,
+            themes_follow_accent: false,
             start_of_week: StartOfWeek::default(),
             updater: UpdaterSettings::default(),
             by_widget: SettingsByWidget::default(),
@@ -574,7 +617,19 @@ impl Default for Settings {
             backup_sync_enabled: true,
             suspend_on_game_mode: false,
             unlock_shortcuts: false,
+            primary_sound_channel: None,
+            helper_programs: Vec::new(),
+            discord_application_id: String::new(),
         }
+    }
+}
+
+/// Used until the user picks another format.
+fn default_date_format(language: &str) -> &'static str {
+    match language {
+        // In Turkey the number of the day goes first and the clock has 24 hours.
+        "tr" => "D MMM ddd, HH:mm",
+        _ => "ddd D MMM, hh:mm A",
     }
 }
 
@@ -760,10 +815,19 @@ impl Settings {
         if !self.is_widget_enabled(widget_id) {
             return false;
         }
+        if *widget_id == WidgetId::known_toolbar() && self.is_toolbar_replaced(monitor_id) {
+            return false;
+        }
         // default to true as new connected monitors should be enabled
         self.monitors_v3
             .get(monitor_id)
             .is_none_or(|monitor_config| monitor_config.by_widget.is_widget_enabled(widget_id))
+    }
+
+    /// The dock is the only bar of this monitor. Without a dock on it, the toolbar stays.
+    fn is_toolbar_replaced(&self, monitor_id: &MonitorId) -> bool {
+        self.by_widget.weg.is_single_bar()
+            && self.is_widget_enabled_on_monitor(&WidgetId::known_weg(), monitor_id)
     }
 }
 
@@ -821,7 +885,42 @@ impl From<PerformanceMode> for u8 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{by_widget::GenericWidgetSettings, *};
+
+    #[test]
+    fn the_default_date_format_follows_the_language() {
+        assert_eq!(default_date_format("tr"), "D MMM ddd, HH:mm");
+        assert_eq!(default_date_format("en"), "ddd D MMM, hh:mm A");
+    }
+
+    #[test]
+    fn a_new_installation_starts_with_the_dark_ave_look() {
+        let themes: Vec<String> = Settings::default()
+            .active_themes
+            .iter()
+            .map(|id| id.to_string())
+            .collect();
+        assert_eq!(themes, ["@default/theme", "@ave/koyu"]);
+    }
+
+    #[test]
+    fn a_helper_program_only_needs_its_name_and_its_path() {
+        let settings: Settings = serde_json::from_str(
+            r#"{ "helperPrograms": [{
+                "id": "6f3d1c0e-2a3b-4c5d-8e9f-0a1b2c3d4e5f",
+                "name": "Notes",
+                "path": "C:\\Windows\\notepad.exe"
+            }] }"#,
+        )
+        .unwrap();
+        let program = &settings.helper_programs[0];
+        assert_eq!(program.name, "Notes");
+        assert!(program.args.is_empty());
+        assert!(!program.elevated);
+
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert!(older.helper_programs.is_empty());
+    }
 
     #[test]
     fn temporal_items_visibility_on_workspace_round_trips() {
@@ -840,6 +939,59 @@ mod tests {
             settings.temporal_items_visibility,
             WegTemporalItemsVisibility::OnWorkspace
         );
+    }
+
+    #[test]
+    fn the_hidden_dock_does_not_come_out_for_attention_by_default() {
+        assert_eq!(
+            SeelenWegSettings::default().reveal_on_attention,
+            WegAttentionReveal::Never
+        );
+    }
+
+    #[test]
+    fn as_the_only_bar_the_dock_is_thinner() {
+        let mut dock = SeelenWegSettings {
+            size: 40,
+            margin: 8,
+            padding: 8,
+            ..Default::default()
+        };
+        assert_eq!(dock.total_size(), 72);
+
+        dock.replace_toolbar = true;
+        assert_eq!(dock.total_size(), 48);
+
+        // the items of the toolbar need an horizontal bar
+        dock.position = SeelenWegSide::Left;
+        assert_eq!(dock.total_size(), 72);
+    }
+
+    #[test]
+    fn the_toolbar_is_off_where_the_dock_takes_its_place() {
+        let toolbar = WidgetId::known_toolbar();
+        let with_dock = MonitorId("with dock".to_owned());
+        let without_dock = MonitorId("without dock".to_owned());
+
+        let mut dock_off = MonitorConfiguration::default();
+        dock_off.by_widget.insert(
+            WidgetId::known_weg(),
+            GenericWidgetSettings {
+                enabled: false,
+                ..Default::default()
+            },
+        );
+
+        let mut settings = Settings::default();
+        settings.monitors_v3.insert(without_dock.clone(), dock_off);
+        assert!(settings.is_widget_enabled_on_monitor(&toolbar, &with_dock));
+
+        settings.by_widget.weg.replace_toolbar = true;
+        assert!(!settings.is_widget_enabled_on_monitor(&toolbar, &with_dock));
+        assert!(settings.is_widget_enabled_on_monitor(&toolbar, &without_dock));
+
+        settings.by_widget.weg.enabled = false;
+        assert!(settings.is_widget_enabled_on_monitor(&toolbar, &with_dock));
     }
 
     #[test]

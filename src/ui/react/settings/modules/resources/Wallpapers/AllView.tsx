@@ -1,5 +1,6 @@
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import { ResourceKind, type Wallpaper } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Input, Modal, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
@@ -12,12 +13,14 @@ import { wallpapers } from "../../../state/resources.ts";
 import {
   addWallpaperCollection,
   deleteWallpaperCollection,
+  getWallConfig,
   getWallpaperCollections,
   updateWallpaperCollection,
 } from "../Widget/Wall/application.ts";
 import { WallpaperList } from "../Widget/Wall/WallpaperList.tsx";
 
 import { resolveDisplayName, ResourceCard, ResourceListHeader } from "../ResourceCard.tsx";
+import { Note } from "../../../components/Note/index.tsx";
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../components/SettingsBox/index.tsx";
 
 export function AllWallpapersView() {
@@ -39,11 +42,7 @@ export function AllWallpapersView() {
   }, [editingCollection]);
 
   const filtered = search
-    ? wallpapers.value.filter((w) =>
-      resolveDisplayName(w.metadata.displayName, i18n.language)
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    )
+    ? wallpapers.value.filter((w) => matchesSearch(resolveDisplayName(w.metadata.displayName, i18n.language), search))
     : wallpapers.value;
 
   const handleCreateCollection = () => {
@@ -89,6 +88,8 @@ export function AllWallpapersView() {
 
   return (
     <>
+      {!getWallConfig().enabled && <Note type="warning">{t("wall.managed_by_system")}</Note>}
+
       <ResourceListHeader
         discoverUrl="https://seelen.io/resources/s?category=Wallpaper"
         search={search}

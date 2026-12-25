@@ -1,39 +1,81 @@
 app_menu:
   close: Kapat
-  close_multiple: Tümünü Kapat
-  copy_handles: Tanıtıcıları Kopyala
-  edit_app_icon: Uygulama Simgesini Düzenle
-  kill: Görevi Sonlandır
-  kill_multiple: Tüm Görevleri Sonlandır
-  open_file_location: Dosya Konumunu Aç
+  close_multiple: Tümünü kapat
+  copy_handles: Pencere kimliklerini (handle) kopyala
+  edit_app_icon: Uygulama simgesini düzenle
+  jump_list_frequent: Sık kullanılanlar
+  jump_list_pin: Bu listeye sabitle
+  jump_list_pinned: Sabitlenenler
+  jump_list_recent: Son kullanılanlar
+  jump_list_remove: Bu listeden kaldır
+  jump_list_tasks: Görevler
+  jump_list_unpin: Bu listedeki sabitlemeyi kaldır
+  kill: Görevi sonlandır
+  kill_multiple: Tüm görevleri sonlandır
+  open_file_location: Dosya konumunu aç
   pin: Sabitle
-  pin_to_center: Ortaya Sabitle
-  pin_to_left: Sola Sabitle
-  pin_to_right: Sağa Sabitle
-  run_as: Yönetici Olarak Çalıştır
-  unpin: Sabitlenmeyi Kaldır
+  pin_to_center: Ortaya sabitle
+  pin_to_left: Sola sabitle
+  pin_to_right: Sağa sabitle
+  run_as: Yönetici olarak çalıştır
+  unpin: Sabitlemeyi kaldır
 context_menu:
-  edit_icon: Simgeyi Düzenle
-  remove_module: Modülü Kaldır
-  remove_separator: Ayırıcıyı Kaldır
-  reorder_disable: Görev çubuğunu kilitle
-  reorder_enable: Görev çubuğunun kilidini aç
+  edit_icon: Simgeyi düzenle
+  remove_module: Öğeyi kaldır
+  remove_separator: Ayırıcıyı kaldır
+  reorder_disable: Dock'u kilitle
+  reorder_enable: Dock'un kilidini aç
+dock:
+  auto_hide: Otomatik gizle
+  hide: Dock'u gizle
+  hide_mode:
+    Always: Her zaman
+    Never: Hiçbir zaman
+    OnOverlap: Üzerine pencere gelince
+  merge_bars: Durum çubuğuyla birleştir
+  show: Dock'u göster
+  split_bars: Durum çubuğundan ayır
+helpers:
+  free_memory: Kullanılmayan belleği boşalt
+  manage: Programları düzenle
+  title: Yardımcı programlar
 media:
-  label: Medya Oynatıcı
-  not_playing: Medya oynatılmıyor
+  open_controls: Medya kontrollerini aç
+  previous: Önceki parça
+  play: Oynat
+  pause: Duraklat
+  next: Sonraki parça
+  label: Medya oynatıcı
+  not_playing: Çalan bir şey yok
+modules:
+  disconnected: Bağlantı yok
+  notifications: Bildirimler
+  system_tray: Sistem tepsisi
+  volume: Ses
+power:
+  charging: Şarj oluyor
+  plugged: Prize takılı
+  smart_charge: Akıllı şarj
 show_desktop:
-  label: Masaüstünü Göster
+  label: Masaüstünü göster
 start:
-  label: Başlat Menüsü
+  label: Başlat menüsü
+status_menu:
+  edit_items: Durum öğelerini düzenle...
+  use_compact: Küçük görünüm
+  use_full: Tam görünüm
 taskbar_menu:
-  add_file: Özel Dosya Sabitle
-  add_separator: Ayırıcı Ekle
-  media: Medya Oynatıcı
-  modules: Modüller
+  add_file: Dosya sabitle
+  add_separator: Ayırıcı ekle
+  game_mode: Oyun modu
+  media: Medya oynatıcı
+  modules: Öğeler
+  restore_status: Varsayılana döndür
   settings: Ayarlar
+  status_modules: Durum öğeleri
   task_manager: Görev Yöneticisi
 trash_bin:
-  empty_bin: Geri Dönüşüm Kutusunu Boşalt
+  empty_bin: Geri Dönüşüm Kutusu'nu boşalt
   item_count: '{{0}} öğe'
   label: Geri Dönüşüm Kutusu
 weg:

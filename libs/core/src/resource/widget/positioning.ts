@@ -3,13 +3,18 @@ import { invoke, subscribe } from "../../handlers/mod.ts";
 import { SeelenCommand } from "../../handlers/commands.ts";
 import { SeelenEvent } from "../../handlers/events.ts";
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface args {
   frame: Frame;
   originX?: Alignment | null;
   originY?: Alignment | null;
 }
 
-const monitors = {
+export const monitors = {
   value: [] as PhysicalMonitor[],
 };
 
@@ -20,14 +25,14 @@ export async function initMonitorsState(): Promise<void> {
   });
 }
 
-function monitorFromPoint(x: number, y: number): PhysicalMonitor | undefined {
-  return monitors.value.find(
-    (m) => m.rect.left <= x && x < m.rect.right && m.rect.top <= y && y < m.rect.bottom,
-  );
-}
-
-function primaryMonitor(): PhysicalMonitor | undefined {
-  return monitors.value.find((m) => m.isPrimary);
+/** Monitor where the point is, or the nearest one if it is out of all of them. */
+function monitorAt({ x, y }: Point): PhysicalMonitor | undefined {
+  const distanceTo = ({ rect }: PhysicalMonitor): number =>
+    Math.hypot(
+      Math.max(rect.left - x, 0, x - (rect.right - 1)),
+      Math.max(rect.top - y, 0, y - (rect.bottom - 1)),
+    );
+  return monitors.value.toSorted((a, b) => distanceTo(a) - distanceTo(b))[0];
 }
 
 export function adjustPositionByPlacement({
@@ -35,6 +40,8 @@ export function adjustPositionByPlacement({
   originX,
   originY,
 }: args): Frame {
+  const anchor = { x, y };
+
   if (originX === Alignment.Center) {
     x -= width / 2;
   } else if (originX === Alignment.End) {
@@ -47,7 +54,7 @@ export function adjustPositionByPlacement({
     y -= height;
   }
 
-  const newFrame = fitIntoMonitor({ x, y, width, height });
+  const newFrame = fitIntoMonitor({ x, y, width, height }, anchor);
   return {
     x: Math.round(newFrame.x),
     y: Math.round(newFrame.y),
@@ -56,8 +63,16 @@ export function adjustPositionByPlacement({
   };
 }
 
-export function fitIntoMonitor({ x, y, width, height }: Frame): Frame {
-  const monitor = monitorFromPoint(Math.round(x), Math.round(y)) || primaryMonitor();
+export function centerOf({ x, y, width, height }: Frame): Point {
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/**
+ * Moves the frame so it doesn't overflow its monitor, which is the one of the anchor: near an edge
+ * the corner of the frame can already be on the next monitor.
+ */
+export function fitIntoMonitor({ x, y, width, height }: Frame, anchor: Point = { x, y }): Frame {
+  const monitor = monitorAt(anchor);
   if (monitor) {
     width = Math.min(width, monitor.rect.right - monitor.rect.left);
     height = Math.min(height, monitor.rect.bottom - monitor.rect.top);

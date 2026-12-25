@@ -35,6 +35,17 @@ export function setDateFormat(dateFormat: string) {
   };
 }
 
+export function getSecondsOnHover(): boolean {
+  return settings.value.secondsOnHover;
+}
+
+export function setSecondsOnHover(secondsOnHover: boolean) {
+  settings.value = {
+    ...settings.value,
+    secondsOnHover,
+  };
+}
+
 /**
  * Gets the start of week setting
  */

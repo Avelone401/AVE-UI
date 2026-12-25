@@ -67,6 +67,6 @@
   gap: var(--spacing-s);
 
   button {
-    width: 80px;
+    min-width: 80px;
   }
 }

@@ -48,6 +48,10 @@ impl WindowPositioningManager {
         self.platform.set_position(window, rect)
     }
 
+    pub fn set_rect_behind_maximized(&self, window: WindowHandle, rect: &Rect) -> Result<()> {
+        self.platform.set_rect_behind_maximized(window, rect)
+    }
+
     pub fn set_foreground(&self, window: WindowHandle) -> Result<()> {
         self.platform.set_foreground(window)
     }

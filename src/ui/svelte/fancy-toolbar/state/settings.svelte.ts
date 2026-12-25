@@ -87,6 +87,7 @@ $effect.root(() => {
     locale.set(_settings.value.language);
     dateState.setLang(_settings.value.language);
     dateState.setFormat(_settings.value.dateFormat);
+    dateState.setSecondsOnHover(_settings.value.secondsOnHover);
   });
 });
 

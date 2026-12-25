@@ -72,7 +72,10 @@ pub enum WindowChange {
         is_zoomed: bool,
         is_fullscreen: bool,
         rect: Option<Rect>,
-        monitor: MonitorId,
+        /// `None` if unknown, like while the window is minimized. It isn't on any monitor then, and
+        /// the OS reports the one where it would restore the window instead of the one where the
+        /// user left it.
+        monitor: Option<MonitorId>,
     },
     Foreground,
     Minimized {

@@ -1,5 +1,6 @@
-use slu_ipc::messages::SvcAction;
+use slu_ipc::{identity::seelen, messages::SvcAction};
 use tauri::{AppHandle, Emitter, Wry};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 use seelen_core::state::shortcuts::resolve_shortcuts;
 use seelen_core::system_state::InstallInfo;
@@ -10,16 +11,14 @@ use crate::{
     error::{Result, ResultLogExt},
     migrations::Migrations,
     platform::{self, startup},
-    resources::RESOURCES,
-    session::reemit_session,
-    state::{AppSettings, FULL_STATE, initialize_user_resources_watcher},
+    resources::{RESOURCES, color_scheme},
+    state::{AppSettings, FULL_STATE, initialize_user_resources_watcher, restore_notifications},
     system_modules::{
         clipboard::init_clipboard_manager, start::StartMenuManager, user::reemit_user,
     },
-    utils::discord::{start_discord_rpc, update_discord_rpc},
     widgets::{
         manager::WIDGET_MANAGER, popups::shortcut_conflicts::show_shortcut_conflict_popup,
-        weg::SeelenWeg,
+        wallpaper_manager, weg::SeelenWeg,
     },
 };
 
@@ -87,20 +86,24 @@ impl SeelenUI {
     pub async fn start() -> Result<()> {
         let state = FULL_STATE.load();
         rust_i18n::set_locale(state.locale());
+        // before the first window, so none of them starts with the wrong colors
+        color_scheme::apply(&state.settings);
+        RESOURCES.compact_inactive_themes(&state.settings.active_themes);
 
         if state.is_weg_enabled() {
             SeelenWeg::hide_native_taskbar();
         }
 
         WIDGET_MANAGER.reconcile()?;
+        wallpaper_manager::sync_desktop_menu(&state);
+        wallpaper_manager::sync_accent();
         SeelenWeg::listen_for_taskbar_changes();
         platform::start()?;
         crate::widgets::webview::start_z_order_guard();
         crate::widgets::webview::listen_for_shell_restart();
 
         std::thread::spawn(init_clipboard_manager);
-
-        start_discord_rpc()?;
+        std::thread::spawn(restore_notifications);
 
         initialize_user_resources_watcher()?;
 
@@ -112,12 +115,21 @@ impl SeelenUI {
             ServicePipe::request(SvcAction::SetShortcuts(resolved))?;
         }
 
+        // Release temporary startup/SCSS-compilation heap pages once widgets settle.
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            crate::windows_api::trim_working_set();
+        });
+
         Ok(())
     }
 
     pub fn on_settings_change(state: &AppSettings) -> Result<()> {
-        update_discord_rpc(state.settings.drpc).log_error();
         rust_i18n::set_locale(state.locale());
+        color_scheme::apply(&state.settings);
+        RESOURCES.sync_active_themes(&state.settings.active_themes);
+        wallpaper_manager::sync_desktop_menu(state);
+        wallpaper_manager::sync_accent();
 
         let widgets = RESOURCES.widgets();
         let widget_refs: Vec<_> = widgets.iter().map(|w| w.as_ref()).collect();
@@ -125,7 +137,9 @@ impl SeelenUI {
         if has_conflicts {
             show_shortcut_conflict_popup().log_error();
         }
-        if !crate::cli::shortcuts::SHORTCUTS_PAUSED.load(std::sync::atomic::Ordering::Acquire) {
+        if crate::cli::shortcuts::SHORTCUTS_PAUSED.load(std::sync::atomic::Ordering::Acquire) {
+            crate::cli::shortcuts::send_while_paused(&state.settings)?;
+        } else {
             ServicePipe::request(SvcAction::SetShortcuts(resolved))?;
         }
 
@@ -136,9 +150,9 @@ impl SeelenUI {
             SeelenWeg::restore_native_taskbar()
         };
 
-        // Re-emit user and session so streaming mode redaction takes effect immediately.
+        // Re-emit the user so streaming mode redaction takes effect immediately.
         reemit_user();
-        reemit_session();
+        WIDGET_MANAGER.reconcile().log_error();
         restore_result
     }
 
@@ -147,8 +161,21 @@ impl SeelenUI {
     }
 
     pub fn set_auto_start(enabled: bool) -> Result<()> {
+        if enabled && startup::is_seelen_enabled().unwrap_or(false) {
+            warn_that_seelen_also_starts();
+        }
         ServicePipe::request(SvcAction::SetStartup(enabled))
     }
+}
+
+/// Both apps can't run at the same time, the second one would only ask to close the first one.
+fn warn_that_seelen_also_starts() {
+    get_app_handle()
+        .dialog()
+        .message(t!("startup.conflict_body", app = seelen::APP_NAME))
+        .title(t!("startup.conflict_title", app = seelen::APP_NAME))
+        .kind(MessageDialogKind::Warning)
+        .show(|_| {});
 }
 
 impl crate::tauri_handlers::Handlers {

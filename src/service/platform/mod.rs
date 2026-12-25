@@ -24,6 +24,11 @@ pub fn is_already_running() -> bool {
     imp::is_already_running()
 }
 
+/// Whether Seelen UI, or its service, is running in the current OS user session.
+pub fn is_seelen_running() -> bool {
+    imp::is_seelen_running()
+}
+
 /// Blocks until the native shell is ready (5 seconds max), so the app is not launched before it.
 pub fn wait_for_native_shell() {
     imp::wait_for_native_shell()
@@ -34,7 +39,7 @@ pub fn minimize_console() {
     imp::minimize_console()
 }
 
-/// Per user local data folder of Seelen UI (logs, saved state).
+/// Per user local data folder of AVE UI (logs, saved state).
 pub fn local_data_dir() -> Result<PathBuf> {
-    Ok(imp::local_app_data()?.join("com.seelen.seelen-ui"))
+    Ok(imp::local_app_data()?.join(slu_ipc::identity::APP_ID))
 }

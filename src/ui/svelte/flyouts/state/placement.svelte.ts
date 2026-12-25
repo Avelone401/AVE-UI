@@ -20,6 +20,9 @@ const primaryMonitor = $derived.by(() => {
 
 $effect.root(() => {
   $effect(() => {
+    // Windows also moves this window when the monitors change: it's put in its place on every show
+    showing;
+
     const monitor = primaryMonitor;
     if (!monitor) {
       return;

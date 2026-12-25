@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MediaDeviceSession } from "@seelen-ui/lib/types";
-import { groupSessionsByApp } from "./mixer.ts";
+import { groupSessionsByApp, isChannelPlaying } from "./mixer.ts";
 
 function session(overrides: Partial<MediaDeviceSession>): MediaDeviceSession {
   return {
     id: "id",
     instanceId: "instance",
     appId: "app",
+    channelId: "app",
     processId: 1,
     name: "App",
     iconPath: null,
@@ -41,6 +42,22 @@ test("an app is muted only when all its sessions are", () => {
     session({ instanceId: "2", muted: true }),
   ]);
   assert.equal(fully[0]!.muted, true);
+});
+
+test("a row knows its channel, the id that is saved as primary", () => {
+  const apps = groupSessionsByApp([
+    session({ appId: "exe:c:\\discord\\app-1.0\\discord.exe|42", channelId: "exe:discord.exe" }),
+  ]);
+  assert.equal(apps[0]!.channelId, "exe:discord.exe");
+});
+
+test("a channel plays when any output has a session of it", () => {
+  const outputs = [
+    { sessions: [session({ channelId: "exe:brave.exe" })] },
+    { sessions: [session({ channelId: "exe:spotify.exe" })] },
+  ];
+  assert.equal(isChannelPlaying(outputs, "exe:spotify.exe"), true);
+  assert.equal(isChannelPlaying(outputs, "exe:discord.exe"), false);
 });
 
 test("rows are sorted by name", () => {

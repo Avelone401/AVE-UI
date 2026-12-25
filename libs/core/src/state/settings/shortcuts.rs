@@ -235,18 +235,38 @@ pub fn system_shortcut_declarations() -> Vec<SystemShortcutDeclaration> {
 
 use super::Settings;
 
+/// The volume keys of the keyboard, only taken from Windows while an app is the primary sound
+/// channel. They are not shortcuts for the user, so they don't depend on the shortcuts being
+/// enabled or paused.
+pub fn volume_key_shortcuts(settings: &Settings) -> Vec<ResolvedShortcut> {
+    if settings.primary_sound_channel.is_none() {
+        return vec![];
+    }
+    [
+        ("VolumeUp", "up"),
+        ("VolumeDown", "down"),
+        ("VolumeMute", "toggle-mute"),
+    ]
+    .into_iter()
+    .map(|(key, change)| ResolvedShortcut {
+        command: cmd!["volume", change],
+        keys: cmd![key],
+    })
+    .collect()
+}
+
 /// Resolves all shortcut declarations (widget-declared + system-hardcoded) against
 /// user-configured overrides, respecting widget enabled state.
 ///
 /// Returns a flat list of `ResolvedShortcut` ready to be sent to the service, and a
 /// boolean that is `true` when at least two entries share the same key combination.
-/// Returns an empty `Vec` (and `false`) if `settings.shortcuts.enabled` is false.
+/// Only returns the volume keys (and `false`) if `settings.shortcuts.enabled` is false.
 pub fn resolve_shortcuts(
     settings: &Settings,
     widgets: &[&Widget],
 ) -> (Vec<ResolvedShortcut>, bool) {
     if !settings.shortcuts.enabled {
-        return (vec![], false);
+        return (volume_key_shortcuts(settings), false);
     }
 
     let mut resolved = Vec::new();
@@ -295,6 +315,9 @@ pub fn resolve_shortcuts(
         });
     }
 
+    // 3. Volume keys
+    resolved.extend(volume_key_shortcuts(settings));
+
     // Detect duplicate key combinations across all resolved entries.
     let has_conflicts = {
         use std::collections::HashSet;
@@ -311,4 +334,54 @@ pub fn resolve_shortcuts(
     };
 
     (resolved, has_conflicts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::SoundChannel;
+
+    fn settings(shortcuts_enabled: bool) -> Settings {
+        let mut settings = Settings {
+            primary_sound_channel: Some(SoundChannel {
+                id: "exe:spotify.exe".to_owned(),
+                name: "Spotify".to_owned(),
+            }),
+            ..Default::default()
+        };
+        settings.shortcuts.enabled = shortcuts_enabled;
+        settings
+    }
+
+    fn volume_keys(shortcuts: &[ResolvedShortcut]) -> Vec<String> {
+        shortcuts
+            .iter()
+            .map(|shortcut| shortcut.keys.join("+"))
+            .filter(|keys| keys.contains("Volume"))
+            .collect()
+    }
+
+    #[test]
+    fn windows_keeps_the_volume_keys_without_a_primary_channel() {
+        let (shortcuts, _) = resolve_shortcuts(&Settings::default(), &[]);
+        assert!(!shortcuts.is_empty());
+        assert!(volume_keys(&shortcuts).is_empty());
+    }
+
+    #[test]
+    fn the_primary_channel_takes_the_volume_keys() {
+        let (shortcuts, has_conflicts) = resolve_shortcuts(&settings(true), &[]);
+        assert_eq!(
+            volume_keys(&shortcuts),
+            ["VolumeUp", "VolumeDown", "VolumeMute"]
+        );
+        assert!(!has_conflicts);
+    }
+
+    #[test]
+    fn the_volume_keys_work_with_the_shortcuts_disabled() {
+        let (shortcuts, _) = resolve_shortcuts(&settings(false), &[]);
+        assert_eq!(shortcuts.len(), 3);
+        assert_eq!(volume_keys(&shortcuts).len(), 3);
+    }
 }

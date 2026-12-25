@@ -2,6 +2,7 @@
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import { throttle } from "lodash";
+  import type { Snippet } from "svelte";
 
   interface Props {
     value: number;
@@ -13,6 +14,7 @@
     withPercentage?: boolean;
     mutedIcon?: string;
     muted?: boolean;
+    children?: Snippet;
   }
 
   let {
@@ -25,6 +27,7 @@
     withPercentage = false,
     mutedIcon,
     muted = false,
+    children,
   }: Props = $props();
 
   let internalValue = $state(0);
@@ -72,4 +75,6 @@
       <Icon iconName="RiEqualizerLine" />
     </button>
   {/if}
+
+  {@render children?.()}
 </div>

@@ -1,7 +1,13 @@
+#[cfg(test)]
+mod ave_looks;
+#[cfg(test)]
+mod bundled_plugins;
 pub mod cli;
+pub mod color_scheme;
 pub mod commands;
 mod emitters;
 pub mod icon_extractor;
+pub mod package;
 mod system_icon_pack;
 pub mod user_icon_pack;
 
@@ -38,7 +44,7 @@ pub struct ResourceManager {
     /// this list doesn't include the system icon pack, this is managed by the system_icon_pack field.
     pub icon_packs: scc::HashMap<IconPackId, Arc<IconPack>>,
     /// current system icon pack
-    pub system_icon_pack: Arc<TracedMutex<Option<IconPack>>>,
+    pub system_icon_pack: Arc<TracedMutex<Option<Arc<IconPack>>>>,
     /// list of manual loaded resources
     pub manual: scc::HashSet<PathBuf>,
 }
@@ -174,7 +180,7 @@ impl ResourceManager {
                         let mut icon_pack = IconPack::load(path).await?;
                         icon_pack.metadata.internal.bundled = true;
                         // we only read the system icon pack once, after that it is entirely runtime managed
-                        *self.system_icon_pack.lock() = Some(icon_pack);
+                        *self.system_icon_pack.lock() = Some(Arc::new(icon_pack));
                     }
                     return Ok(None);
                 }
@@ -385,7 +391,153 @@ impl ResourceManager {
             FULL_STATE.load().write_settings().log_error();
         });
     }
+
+    /// Drops compiled CSS of inactive themes from RAM while preserving `shared_styles`
+    /// truthiness and `styles` keys for the Settings UI.
+    pub fn compact_inactive_themes(&self, active_themes: &[ThemeId]) {
+        let default_theme: ThemeId = "@default/theme".into();
+        let mut to_compact = Vec::new();
+        self.themes.iter_sync(|id, theme| {
+            let is_active = id == &default_theme || active_themes.contains(id);
+            if !is_active && theme_has_full_styles(theme) {
+                to_compact.push(id.clone());
+            }
+            true
+        });
+
+        for id in to_compact {
+            self.themes.update_sync(&id, |_, theme| {
+                *theme = Arc::new(strip_theme_styles(theme));
+            });
+        }
+    }
+
+    /// Compacts newly deactivated themes and reloads full CSS for newly activated themes
+    /// whose styles were previously compacted.
+    pub fn sync_active_themes(&self, active_themes: &[ThemeId]) {
+        self.compact_inactive_themes(active_themes);
+
+        let default_theme: ThemeId = "@default/theme".into();
+        let mut to_reload = Vec::new();
+        self.themes.iter_sync(|id, theme| {
+            let is_active = id == &default_theme || active_themes.contains(id);
+            if is_active
+                && theme_needs_reload(theme)
+                && !theme.metadata.internal.path.as_os_str().is_empty()
+            {
+                to_reload.push((
+                    theme.metadata.internal.path.clone(),
+                    theme.metadata.internal.bundled,
+                ));
+            }
+            true
+        });
+
+        if to_reload.is_empty() {
+            return;
+        }
+
+        crate::get_tokio_handle().spawn(async move {
+            let mut reloaded = false;
+            for (path, bundled) in to_reload {
+                match Theme::load(&path).await {
+                    Ok(mut theme) => {
+                        theme.metadata.internal.bundled = bundled;
+                        RESOURCES
+                            .themes
+                            .upsert_async(theme.id.clone(), Arc::new(theme))
+                            .await;
+                        reloaded = true;
+                    }
+                    Err(err) => {
+                        log::error!("Failed to reload theme CSS from {path:?}: {err}");
+                    }
+                }
+            }
+            if reloaded {
+                RESOURCES.emit_themes();
+            }
+        });
+    }
+}
+
+/// Truthy single-space marker for compacted CSS so `!!theme.sharedStyles` stays true in JS
+/// while dropping multi-kilobyte compiled stylesheets from RAM and IPC payloads.
+const COMPACTED_STYLE: &str = " ";
+
+fn theme_has_full_styles(theme: &Theme) -> bool {
+    theme
+        .shared_styles
+        .as_deref()
+        .is_some_and(|s| !s.is_empty() && s != COMPACTED_STYLE)
+        || theme
+            .styles
+            .values()
+            .any(|s| !s.is_empty() && s != COMPACTED_STYLE)
+}
+
+fn theme_needs_reload(theme: &Theme) -> bool {
+    theme.shared_styles.as_deref() == Some(COMPACTED_STYLE)
+        || theme.styles.values().any(|s| s == COMPACTED_STYLE)
+}
+
+fn strip_theme_styles(theme: &Theme) -> Theme {
+    let mut stripped = theme.clone();
+    if let Some(shared) = &mut stripped.shared_styles
+        && !shared.is_empty()
+    {
+        *shared = COMPACTED_STYLE.to_owned();
+    }
+    for css in stripped.styles.values_mut() {
+        if !css.is_empty() {
+            *css = COMPACTED_STYLE.to_owned();
+        }
+    }
+    stripped
 }
 
 unsafe impl Send for ResourceManager {}
 unsafe impl Sync for ResourceManager {}
+
+#[cfg(test)]
+mod theme_compaction_tests {
+    use super::*;
+
+    #[test]
+    fn strip_theme_styles_preserves_truthiness_and_keys() {
+        let mut theme = Theme {
+            id: "@ave/koyu".into(),
+            shared_styles: Some("body { color: red; }".repeat(50)),
+            ..Default::default()
+        };
+        theme
+            .styles
+            .insert(WidgetId::known_weg(), ".taskbar { color: blue; }".into());
+        theme
+            .styles
+            .insert(WidgetId::known_toolbar(), String::new());
+
+        assert!(theme_has_full_styles(&theme));
+        assert!(!theme_needs_reload(&theme));
+
+        let stripped = strip_theme_styles(&theme);
+        assert_eq!(stripped.shared_styles.as_deref(), Some(COMPACTED_STYLE));
+        assert_eq!(stripped.styles.len(), 2);
+        assert_eq!(
+            stripped
+                .styles
+                .get(&WidgetId::known_weg())
+                .map(String::as_str),
+            Some(COMPACTED_STYLE)
+        );
+        assert_eq!(
+            stripped
+                .styles
+                .get(&WidgetId::known_toolbar())
+                .map(String::as_str),
+            Some("")
+        );
+        assert!(!theme_has_full_styles(&stripped));
+        assert!(theme_needs_reload(&stripped));
+    }
+}

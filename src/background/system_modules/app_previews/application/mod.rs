@@ -69,7 +69,9 @@ impl AppPreviewsManager {
             .spawn(move || {
                 for hwnd in capture_rx {
                     let manager = Self::instance();
-                    if crate::platform::session::is_interactive() {
+                    if crate::platform::session::is_interactive()
+                        && !crate::state::is_game_in_front()
+                    {
                         manager.capture(hwnd).log_error();
                     }
                     manager.pending.lock().remove(&hwnd);

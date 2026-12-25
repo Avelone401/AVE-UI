@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The second Frutiger Aero, bluer than `ave-frutiger` and with a real meadow.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #dae6f1;
+  --ave-surface: #f2f6fa;
+  --ave-chrome: #e5eef5;
+  --ave-elevated: #f9fbfd;
+  --ave-border: #a4bed6;
+  --ave-border-strong: #5482ab;
+  --ave-scrollbar: #7aa0c2;
+
+  --ave-text: #0f283d;
+  --ave-text-secondary: #1b3f60;
+  --ave-text-muted: #2b4c68;
+
+  --ave-accent: #1a78cc;
+  --ave-accent-fill: linear-gradient(180deg, #1975c7, #1a78cc 50%, #0c5fb3 51%, #1975c7);
+  --ave-accent-hover: #0c5fb3;
+  --ave-accent-text: #1664a9;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #5cb82a;
+
+  --ave-hover: #d6e4f0;
+  --ave-pressed: #bcd2e6;
+  --ave-selected: #e5eef5;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #e9f0f7 48%, #dae6f1 52%, #f0f5f9);
+  --ave-button: linear-gradient(180deg, #ffffff, #e5eef5 50%, #d3e1ee 51%, #edf3f8);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

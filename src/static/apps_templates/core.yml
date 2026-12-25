@@ -5,9 +5,9 @@
     matchingStrategy: Regex
   options:
     - unmanage
-- name: Seelen
+- name: AVE UI
   identifier:
-    id: seelen-ui.exe
+    id: ave-ui.exe
     kind: Exe
     matchingStrategy: Equals
   options:

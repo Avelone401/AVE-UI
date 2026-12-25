@@ -27,6 +27,9 @@ subscribe(SeelenEvent.GlobalMouseMove, ({ payload: [x, y] }) => {
 export const settings = lazyRune(() => Settings.getAsync());
 Settings.onChange((s) => (settings.value = s));
 
+export const gameMode = lazyRune(() => invoke(SeelenCommand.StateGetGameMode));
+subscribe(SeelenEvent.StateGameModeChanged, gameMode.setByPayload);
+
 export const selfWinId = lazyRune(() => invoke(SeelenCommand.GetSelfWindowId));
 
 export const interactables = lazyRune(() => invoke(SeelenCommand.GetUserAppWindows));
@@ -59,6 +62,7 @@ await Promise.all([
   notifications.init(),
   mousePos.init(),
   settings.init(),
+  gameMode.init(),
   selfWinId.init(),
   interactables.init(),
   previews.init(),

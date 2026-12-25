@@ -7,31 +7,7 @@ body {
 #root {
   width: 100%;
   height: 100%;
-  background:
-    linear-gradient(217deg, var(--color-red-100), rgba(255, 0, 0, 0) 70%),
-    linear-gradient(127deg, var(--color-blue-100), rgba(0, 0, 255, 0) 70%),
-    linear-gradient(336deg, var(--color-cyan-100), rgba(0, 255, 0, 0) 70%);
-}
-
-/* Todo remove this after allowing the use of themes feature on settings */
-* {
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background-color: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: var(--color-gray-400);
-    border-radius: 8px;
-
-    &:active {
-      background-color: var(--color-gray-500);
-    }
-  }
+  background-color: var(--slu-std-bg-color);
 }
 
 hr {
@@ -122,4 +98,45 @@ b {
 
 .ant-tabs-nav {
   padding: 0 var(--spacing-s);
+}
+
+/* The looks with old windows draw their edges instead of the borders. */
+.ant-btn-variant-outlined,
+.ant-btn-variant-solid {
+  border-width: var(--ave-border-width, 1px) !important;
+  box-shadow: var(--ave-edge-raised, none) !important;
+
+  &:active:not(:disabled) {
+    box-shadow: var(--ave-edge-sunken, none) !important;
+  }
+}
+
+.ant-btn-variant-outlined:not(.ant-btn-dangerous, :disabled) {
+  background: var(--ave-button, var(--slu-std-bg-light-color)) !important;
+}
+
+.ant-btn-variant-solid:not(.ant-btn-dangerous, :disabled, :hover) {
+  background: var(--ave-accent-fill, var(--slu-std-ui-color)) !important;
+}
+
+.ant-input-outlined,
+.ant-input-number-outlined,
+.ant-select-outlined .ant-select-selector,
+.ant-color-picker-trigger {
+  border-width: var(--ave-border-width, 1px) !important;
+  box-shadow: var(--ave-edge-sunken, none) !important;
+}
+
+.ant-switch {
+  border-radius: calc(100px * var(--ave-round, 1)) !important;
+  box-shadow: var(--ave-edge-sunken, inset 0 0 0 1px var(--ave-border-strong, transparent)) !important;
+
+  .ant-switch-handle::before {
+    background-color: var(--ave-text-muted, #ffffff) !important;
+    border-radius: calc(9px * var(--ave-round, 1)) !important;
+  }
+
+  &.ant-switch-checked .ant-switch-handle::before {
+    background-color: var(--ave-on-accent, #ffffff) !important;
+  }
 }

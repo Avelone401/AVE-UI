@@ -2,6 +2,7 @@ import { getRootContainer } from "libs/ui/react/utils/index.ts";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import { SeelenCommand, Widget } from "@seelen-ui/lib";
+import { onFilesDropped } from "libs/ui/svelte/utils/fileDrag.ts";
 import { invoke } from "@tauri-apps/api/core";
 
 import "./styles/variables.css";
@@ -14,10 +15,8 @@ mount(App, {
   target: getRootContainer(),
 });
 
-Widget.self.window.onDragDropEvent(async (e) => {
-  if (e.payload.type === "drop") {
-    for (const path of e.payload.paths) {
-      await invoke(SeelenCommand.WegPinItem, { path });
-    }
+onFilesDropped(async (paths) => {
+  for (const path of paths) {
+    await invoke(SeelenCommand.WegPinItem, { path });
   }
 });

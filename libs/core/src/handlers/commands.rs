@@ -352,6 +352,10 @@ slu_commands_declaration! {
         @async()
         @fallible()
         remove_resource(id: ResourceId, kind: ResourceKind),
+    // Lets the user pick a `.slu` file and installs it.
+    RequestResourceInstall =
+        @fallible()
+        request_resource_install(),
 
     StateGetWegItems = state_get_weg_items() -> WegItems,
     StateWriteWegItems =
@@ -396,6 +400,8 @@ slu_commands_declaration! {
         @fallible()
         state_request_wallpaper_addition(),
     StateGetPerformanceMode = state_get_performance_mode() -> PerformanceMode,
+    StateGetGameMode = state_get_game_mode() -> bool,
+    StateSetGameMode = state_set_game_mode(enabled: bool) -> bool,
 
     // Widgets
     DebugGetWidgetsStatuses = debug_get_widgets_statuses() -> Vec<WidgetDebugInfo>,
@@ -467,6 +473,12 @@ slu_commands_declaration! {
     // User
     GetUser = get_user() -> User,
     GetUserFolderContent = get_user_folder_content(folder_type: FolderType) -> Vec<std::path::PathBuf>,
+    // Picture of the content of the file (base64 webp) that fits on a square of `size` pixels.
+    // Empty for the files that only have the icon of their type.
+    GetFileThumbnail =
+        @async()
+        @fallible()
+        get_file_thumbnail(path: std::path::PathBuf, size: u32) -> Option<String>,
     GetUserAppWindows = get_user_app_windows() -> Vec<UserAppWindow>,
     GetUserAppWindowsPreviews = get_user_app_windows_previews() -> std::collections::HashMap<WindowIdentity, UserAppWindowPreview>,
     GetUserAppWindowsColors = get_user_app_windows_colors() -> std::collections::HashMap<WindowIdentity, UserAppWindowColors>,
@@ -506,9 +518,35 @@ slu_commands_declaration! {
     MediaSetDefaultDevice =
         @fallible()
         media_set_default_device(id: String, role: String),
+    MediaSetPrimaryChannel =
+        @webview()
+        @fallible()
+        media_set_primary_channel(channel: Option<SoundChannel>),
     GetMediaWaveform =
         @fallible()
         get_media_waveform() -> AudioWaveform,
+    // Starts to listen what the computer plays, while there are subscribers to the event.
+    GetMediaSpectrum = get_media_spectrum() -> AudioSpectrum,
+
+    // Equalizer (Equalizer APO)
+    GetEqualizer = get_equalizer() -> Equalizer,
+    SetEqualizer =
+        @webview()
+        @fallible()
+        set_equalizer(enabled: bool, gains: Vec<f32>),
+    OpenEqualizerDevices =
+        @webview()
+        @fallible()
+        open_equalizer_devices(),
+
+    // Discord
+    GetDiscordVoice = get_discord_voice() -> DiscordVoice,
+    // Asks the user for what is missing: the id of the application or the permission on Discord.
+    DiscordConnect =
+        @fallible()
+        discord_connect(),
+    DiscordToggleMute = discord_toggle_mute(),
+    DiscordToggleDeafen = discord_toggle_deafen(),
 
     // events server
     GetSelfToken =
@@ -540,6 +578,18 @@ slu_commands_declaration! {
         lock(),
 
     // SeelenWeg
+    WegSetBehavior =
+        @webview()
+        @fallible()
+        weg_set_behavior(
+            #[cfg_attr(feature = "gen-binds", ts(optional = nullable))]
+            hidden: Option<bool>,
+            #[cfg_attr(feature = "gen-binds", ts(optional = nullable))]
+            hide_mode: Option<HideMode>,
+            /// use the dock as the only bar, in place of the toolbar
+            #[cfg_attr(feature = "gen-binds", ts(optional = nullable))]
+            replace_toolbar: Option<bool>
+        ),
     WegCloseApp =
         @webview()
         @fallible()
@@ -549,6 +599,7 @@ slu_commands_declaration! {
         ),
     WegKillApp =
         @webview()
+        @async()
         @fallible()
         weg_kill_app(
             #[serde(alias = "hwnd")]
@@ -562,6 +613,12 @@ slu_commands_declaration! {
             id: WindowIdentity,
             was_focused: bool
         ),
+    // Shows a window over the others without giving it the focus, for a file that is being
+    // dragged to it.
+    WegRaiseWindow =
+        @webview()
+        @fallible()
+        weg_raise_window(id: WindowIdentity),
     WegPinItem =
         @webview()
         @fallible()
@@ -674,6 +731,11 @@ slu_commands_declaration! {
     GetSystemDisks = get_system_disks() -> Vec<Disk>,
     GetSystemNetwork = get_system_network() -> Vec<NetworkStatistics>,
     GetSystemMemory = get_system_memory() -> Memory,
+    // Gives back the memory that is not being used, returns the freed bytes.
+    FreeSystemMemory =
+        @async()
+        @fallible()
+        free_system_memory() -> u64,
     GetSystemCores = get_system_cores() -> Vec<Core>,
     GetSystemGpus = get_system_gpus() -> Vec<Gpu>,
 

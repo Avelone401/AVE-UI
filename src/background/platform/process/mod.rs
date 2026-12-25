@@ -66,14 +66,20 @@ impl Process {
         Ok(parent)
     }
 
-    /// Forcefully terminates the process, without waiting for it.
+    /// Forcefully terminates the process and waits until it is gone. The OS asks the user before if
+    /// it runs as administrator.
     pub fn kill(&self) -> Result<()> {
         self.0.kill()
     }
 
+    /// It shows the desktop, the interface of the OS stops with it.
+    pub fn is_shell(&self) -> bool {
+        self.0.is_shell()
+    }
+
     pub fn is_seelen(&self) -> bool {
         if let Ok(exe) = self.exe_path() {
-            return exe.ends_with("seelen-ui.exe");
+            return exe.ends_with(slu_ipc::identity::APP_EXE);
         }
         false
     }

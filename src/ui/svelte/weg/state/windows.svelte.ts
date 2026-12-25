@@ -1,8 +1,7 @@
 import { SeelenEvent, subscribe, Widget } from "@seelen-ui/lib";
-import { type FocusedApp, SeelenWegSide, type UserAppWindow, type UserAppWindowColors } from "@seelen-ui/lib/types";
+import { type FocusedApp, SeelenWegSide, type UserAppWindowColors } from "@seelen-ui/lib/types";
 import { settingsState } from "./settings.svelte.ts";
 import { debounce } from "lodash";
-import type { AppOrFileWegItem } from "../types.ts";
 import {
   focused,
   interactables,
@@ -12,6 +11,7 @@ import {
   widgetStatuses,
   windowsColors,
 } from "./getters.svelte.ts";
+import { isDesktop, isStartMenu } from "./autoHide.ts";
 import { selectDockWindows } from "./dockWindows.ts";
 
 export { focused, interactables, previews, widgetStatuses, windowsColors };
@@ -56,10 +56,13 @@ const _currentMonitorMaximizedColors = $derived.by((): UserAppWindowColors | nul
   return windowsColors.value[maximized.id] ?? null;
 });
 
+const _isStartMenuFocused = $derived(isStartMenu(focused.value, widgetStatuses.value));
+
 const _isDockOverlapped = $derived.by(() => {
-  // A non-interactable foreground (start menu, desktop, etc.) ignores the overlap if the user wants it.
-  const foreground = focused.value;
-  if (settingsState.showOnShellFocus && !interactables.value.some((w) => w.id === foreground.id)) {
+  // The start menu and the desktop ignore the overlap if the user wants it. Other surfaces without
+  // a window on the dock (a calendar, a volume popup, a screenshot tool) don't: the dock would come
+  // out over the window behind them.
+  if (settingsState.showOnShellFocus && (_isStartMenuFocused || isDesktop(focused.value))) {
     return false;
   }
 
@@ -90,29 +93,16 @@ class WindowsState {
     return _delayedFocused;
   }
 
+  get isStartMenuFocused() {
+    return _isStartMenuFocused;
+  }
+
   get isDockOverlapped() {
     return _isDockOverlapped;
   }
 }
 
 export const windowsState = new WindowsState();
-
-// on change of this function update src\background\widgets\weg\cli.rs too.
-export function getWindowsForItem(
-  item: AppOrFileWegItem,
-  windows: UserAppWindow[],
-): UserAppWindow[] {
-  const itemCommand = item.relaunch?.command.toLowerCase();
-  const itemPath = item.path.toLowerCase();
-
-  return windows.filter((w) => {
-    if (w.umid) {
-      return item.umid === w.umid;
-    }
-    const winPath = w.process.path?.toLowerCase() ?? "";
-    return winPath !== "" && (itemCommand === winPath || itemPath === winPath);
-  });
-}
 
 $effect.root(() => {
   $effect(() => {

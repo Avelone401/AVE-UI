@@ -1,10 +1,12 @@
 import { FancyToolbarSide, HideMode } from "@seelen-ui/lib/types";
+import { isSingleBar } from "libs/ui/dockLayout.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { $is_touch_primary } from "libs/ui/react/utils/signals";
-import { Button, InputNumber, Select, Switch, Tooltip } from "antd";
+import { Alert, Button, InputNumber, Select, Switch, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { OptionsFromEnum } from "../../../shared/utils/app.ts";
+import { getWegConfig } from "../seelenweg/application.ts";
 import {
   getToolbarConfig,
   setToolbarDelayToHide,
@@ -12,6 +14,7 @@ import {
   setToolbarHideMode,
   setToolbarItemSize,
   setToolbarMargin,
+  setToolbarNative,
   setToolbarPadding,
   setToolbarPosition,
   setToolbarShowOnShellFocus,
@@ -19,6 +22,7 @@ import {
 
 import { SettingsGroup, SettingsOption, SettingsSubGroup } from "../../../../components/SettingsBox/index.tsx";
 import Compact from "antd/es/space/Compact";
+import { ToolbarItemsEditor } from "./ItemsEditor.tsx";
 
 export function FancyToolbarSettings() {
   const settings = getToolbarConfig();
@@ -28,10 +32,28 @@ export function FancyToolbarSettings() {
 
   const { t } = useTranslation();
 
+  const dock = getWegConfig();
+  const isMerged = dock.enabled && isSingleBar(dock);
+
   return (
     <>
+      {isMerged && <Alert type="info" showIcon title={t("toolbar.merged")} />}
+      {isMerged && <ToolbarItemsEditor merged />}
+
       <SettingsGroup>
         <SettingsSubGroup label={t("toolbar.label")}>
+          <SettingsOption
+            label={t("toolbar.native")}
+            description={t("toolbar.native_description")}
+            action={
+              <Switch
+                checked={settings.native}
+                disabled={isMerged}
+                onChange={setToolbarNative}
+              />
+            }
+          />
+
           <SettingsOption
             label={t("toolbar.item_size")}
             action={
@@ -86,6 +108,8 @@ export function FancyToolbarSettings() {
           />
         </SettingsSubGroup>
       </SettingsGroup>
+
+      {!isMerged && <ToolbarItemsEditor merged={false} />}
 
       <SettingsGroup>
         <SettingsSubGroup

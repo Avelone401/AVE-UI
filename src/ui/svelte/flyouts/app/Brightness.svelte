@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import { Icon } from "libs/ui/svelte/components/Icon";
+  import { percent } from "libs/ui/svelte/utils/i18n";
   import { brightnessIcon } from "libs/ui/utils";
   import { throttle } from "lodash";
   import type { PhysicalMonitor } from "@seelen-ui/lib/types";
@@ -41,5 +42,5 @@
     min={0}
     max={100}
   />
-  <span class="flyout-value-label">{Math.round(currentBrightness)}%</span>
+  <span class="flyout-value-label">{$percent(currentBrightness)}</span>
 </div>

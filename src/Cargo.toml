@@ -1,24 +1,24 @@
 [package]
 name = "seelen-ui"
-version = "2.9.0"
-description = "Seelen UI Background"
+version = "0.1.9"
+description = "AVE UI Background"
 authors = ["eythaann"]
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/eythaann/seelen-ui.git"
-default-run = "seelen-ui"
+default-run = "ave-ui"
 edition = "2024"
 rust-version = "1.97"
 
 [[bin]]
-name = "seelen-ui"
+name = "ave-ui"
 path = "background/main.rs"
 
 [[bin]]
-name = "slu"
+name = "aveui"
 path = "slu/main.rs"
 
 [[bin]]
-name = "slu-service"
+name = "ave-ui-service"
 path = "service/main.rs"
 
 [build-dependencies]
@@ -31,7 +31,6 @@ slu-utils = { workspace = true }
 positioning = { workspace = true }
 tauri = { workspace = true, features = ["devtools", "protocol-asset"] }
 tauri-plugin-dialog = { workspace = true }
-tauri-plugin-updater = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 serde_yaml = { workspace = true }
@@ -50,6 +49,7 @@ phf = { workspace = true }
 sysinfo = { workspace = true }
 battery = { workspace = true }
 base64 = { workspace = true }
+brotli-decompressor = { workspace = true }
 webp = { workspace = true }
 arc-swap = { workspace = true }
 notify-debouncer-full = { workspace = true }
@@ -65,9 +65,9 @@ fern = { workspace = true }
 reqwest = { workspace = true }
 rand = { workspace = true }
 rustfft = { workspace = true }
-discord-rich-presence = { workspace = true }
+sha2 = { workspace = true }
 walkdir = { workspace = true }
-tokio = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 seelen-core = { workspace = true, features = ["salvo"] }
 time = { workspace = true, features = ["formatting", "local-offset"] }
 scc = { workspace = true }
@@ -76,6 +76,9 @@ futures = { workspace = true }
 salvo = { workspace = true, features = ["oapi", "websocket"] }
 
 [target.'cfg(windows)'.dependencies]
+# The thin bar without a web page. They live outside of this repository while they are being made.
+ave-native = { path = "../../AVE-Rust" }
+ave-looks = { path = "../../Temalar/Rust" }
 winreg = { workspace = true }
 windows-core = { workspace = true } # windows-rs already depends and reexports this, but we need it as a direct dependency (implement macro)
 windows-collections = { workspace = true }
@@ -104,10 +107,14 @@ windows = { workspace = true, features = [
     "Win32_UI_Accessibility",
     "Win32_UI_Controls",
     "Win32_UI_Notifications",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
     "Win32_Graphics_DirectWrite",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Imaging",
     "Win32_UI_HiDpi",
     "Win32_System_DataExchange",
     "Win32_System_Ole",

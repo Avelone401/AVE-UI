@@ -15,6 +15,9 @@ bluetooth:
     passphrase: Passphrase, Code or PIN
   scanning: Scanning for devices
 context_menu:
+  dock_hide: Hide the dock
+  dock_merge: Merge with the dock
+  dock_show: Show the dock
   add_custom_text: Add custom text item
   modules: Modules
   remove: Remove Module
@@ -23,6 +26,20 @@ context_menu:
   restore: Restore to Default
   settings: Settings
   task_manager: Task Manager
+  use_compact: Compact view
+  use_full: Full view
+discord:
+  allow: Give the permission on the window opened by Discord
+  call: Voice call
+  connect: Click to connect with Discord
+  deafen: Deafen
+  mute: Mute
+  undeafen: Undeafen
+  unmute: Unmute
+helpers:
+  free_memory: Free unused memory
+  manage: Edit the programs
+  title: Helper programs
 media:
   default_multimedia_volume: Multimedia Volume
   device:
@@ -46,10 +63,24 @@ placeholder:
   bluetooth_devices: Bluetooth & Devices
   ethernet_connected: Internet access
   ethernet_disconnected: No internet access
+  memory: Memory in use, click to free what isn't needed
   notifications: Notifications
+  power_menu: Power Menu
   settings: Quick Settings
+  system_tray: System Tray
   volume: Volume
+  workspace: Workspace {{0}}
 plugged: Plugged
+power_mode:
+  Balanced: Balanced
+  BatterySaver: Battery saver
+  BetterBattery: Better battery
+  GameMode: Game mode
+  HighPerformance: High performance
+  MaxPerformance: Best performance
+  MixedReality: Mixed reality
+  Unknown: Unknown
+  label: 'Power mode: {{0}}'
 settings:
   app_settings: App Settings
   brightness: Brightness

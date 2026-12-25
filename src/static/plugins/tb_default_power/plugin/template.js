@@ -10,6 +10,36 @@ const isCharging = power.acLineStatus === 1 ||
   });
 const isSmartChargeActive = batteries.some((battery) => battery.smartCharging);
 
+const isCompact = self.id.endsWith("-compact");
+const levelIcon = averagePercentage > 90
+  ? Icon({ name: "PiBatteryFullFill" })
+  : averagePercentage > 66
+  ? Icon({ name: "PiBatteryHighFill" })
+  : averagePercentage > 33
+  ? Icon({ name: "PiBatteryMediumFill" })
+  : averagePercentage > 5
+  ? Icon({ name: "PiBatteryLowFill" })
+  : Icon({ name: "PiBatteryWarning" });
+
+if (isCompact) {
+  if (isCharging) {
+    if (averagePercentage >= 80) {
+      return Icon({ name: "MdBatteryChargingFull" });
+    }
+    if (averagePercentage > 33) {
+      return Icon({ name: "MdBatteryCharging50" });
+    }
+    return Icon({ name: "MdBatteryCharging20" });
+  }
+  if (averagePercentage >= 80) {
+    return Icon({ name: "MdBatteryFull" });
+  }
+  if (averagePercentage > 33) {
+    return Icon({ name: "MdBattery50" });
+  }
+  return Icon({ name: "MdBattery20" });
+}
+
 let group = [];
 
 if (isCharging) {
@@ -34,20 +64,9 @@ if (powerMode === "BetterBattery" || powerMode === "BatterySaver") {
   group.push(" ");
 }
 
-group.push(
-  averagePercentage > 90
-    ? Icon({ name: "PiBatteryFullFill" })
-    : averagePercentage > 66
-    ? Icon({ name: "PiBatteryHighFill" })
-    : averagePercentage > 33
-    ? Icon({ name: "PiBatteryMediumFill" })
-    : averagePercentage > 5
-    ? Icon({ name: "PiBatteryLowFill" })
-    : Icon({ name: "PiBatteryWarning" }),
-);
+group.push(levelIcon);
 
 group.push(" ");
-group.push(averagePercentage);
-group.push("%");
+group.push(formatPercent(averagePercentage));
 
 return group;

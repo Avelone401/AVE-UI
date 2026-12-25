@@ -178,4 +178,97 @@ impl StartMenuManager {
         self.find_shortcut(matches)
             .or_else(|| self.packaged.find_and_clone(|item| matches(item)))
     }
+
+    /// The app that the start menu shows with that name.
+    pub fn get_by_display_name(&self, name: &str) -> Option<Arc<StartMenuItem>> {
+        let name = name.to_lowercase();
+        let matches = |item: &StartMenuItem| item.display_name.to_lowercase() == name;
+        self.find_shortcut(matches)
+            .or_else(|| self.packaged.find_and_clone(|item| matches(item)))
+    }
+
+    /// The first app of a package, by its family name (what goes before the `!` on the umid).
+    pub fn get_by_package_family(&self, family: &str) -> Option<Arc<StartMenuItem>> {
+        self.packaged.find_and_clone(|item| {
+            let umid = item.umid.as_deref().unwrap_or_default();
+            umid.split_once('!').is_some_and(|(of, _)| of == family)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    fn shortcut(name: &str) -> ShortcutEntry {
+        ShortcutEntry {
+            item: Arc::new(StartMenuItem {
+                path: PathBuf::from(format!(r"C:\Start Menu\{name}.lnk")),
+                umid: None,
+                toast_activator: None,
+                target: None,
+                display_name: name.to_owned(),
+            }),
+            identity: None,
+        }
+    }
+
+    fn packaged(name: &str, umid: &str) -> Arc<StartMenuItem> {
+        Arc::new(StartMenuItem {
+            path: PathBuf::new(),
+            umid: Some(umid.to_owned()),
+            toast_activator: None,
+            target: None,
+            display_name: name.to_owned(),
+        })
+    }
+
+    fn start_menu() -> StartMenuManager {
+        let manager = StartMenuManager::create();
+        manager
+            .system_menu
+            .replace(vec![shortcut("Adobe Acrobat"), shortcut("Phone Link")]);
+        manager.packaged.replace(vec![
+            packaged("Phone Link", "Microsoft.YourPhone_8wekyb3d8bbwe!App"),
+            packaged(
+                "Windows Güvenliği",
+                "Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI",
+            ),
+        ]);
+        manager
+    }
+
+    #[test]
+    fn an_app_is_found_by_the_name_that_the_user_sees() {
+        let menu = start_menu();
+        let umid_of = |name| menu.get_by_display_name(name).map(|item| item.umid.clone());
+
+        assert_eq!(
+            umid_of("windows güvenliği"),
+            Some(Some(
+                "Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI".to_owned()
+            ))
+        );
+        // the shortcuts win over the packaged apps, as on the rest of the searches
+        assert_eq!(umid_of("Phone Link"), Some(None));
+        assert_eq!(umid_of("Phone"), None);
+        assert_eq!(umid_of(""), None);
+    }
+
+    #[test]
+    fn an_app_is_found_by_its_package() {
+        let menu = start_menu();
+        let name_of = |family| {
+            menu.get_by_package_family(family)
+                .map(|item| item.display_name.clone())
+        };
+
+        assert_eq!(
+            name_of("Microsoft.YourPhone_8wekyb3d8bbwe").as_deref(),
+            Some("Phone Link")
+        );
+        assert_eq!(name_of("Microsoft.YourPhone"), None);
+    }
 }

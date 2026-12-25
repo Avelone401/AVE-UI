@@ -3,7 +3,7 @@
   import { createSortable } from "@dnd-kit/svelte/sortable";
   import { RestrictToHorizontalAxis } from "@dnd-kit/abstract/modifiers";
   import { toolbarState } from "../state/items.svelte.ts";
-  import Item from "./Item.svelte";
+  import { BarItem } from "libs/ui/svelte/components/BarItem";
 
   interface Props {
     module: ToolbarItem;
@@ -28,4 +28,4 @@
   });
 </script>
 
-<Item {module} {sortable} {pluginId} {placement} />
+<BarItem {module} {sortable} {pluginId} {placement} />

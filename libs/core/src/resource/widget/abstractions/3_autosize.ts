@@ -1,6 +1,6 @@
 import { Alignment } from "@seelen-ui/types";
 import { Mutex } from "../../../utils/async.ts";
-import { fitIntoMonitor } from "../positioning.ts";
+import { centerOf, fitIntoMonitor } from "../positioning.ts";
 import { Widget_2 } from "./2_triggering.ts";
 
 export class OptimisiticFrame {
@@ -109,7 +109,7 @@ export class Widget_3 extends Widget_2 {
     }
 
     if (this.autoSize.fitOnScreen) {
-      frame = fitIntoMonitor(frame);
+      frame = fitIntoMonitor(frame, centerOf({ x, y, width, height }));
     }
 
     try {

@@ -1,0 +1,52 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The day of `ave-firtina`: cream cloth, the same strap and the same stitch in a darker red.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #e0d4cb;
+  --ave-surface: #f1e9e0;
+  --ave-chrome: #e8ded4;
+  --ave-elevated: #f8f2ea;
+  --ave-border: #c4b5b4;
+  --ave-border-strong: #7d6b74;
+  --ave-scrollbar: #a4929a;
+
+  --ave-text: #262029;
+  --ave-text-secondary: #483c48;
+  --ave-text-muted: #5a4b57;
+
+  --ave-accent: #a8233c;
+  --ave-accent-hover: #8a1a30;
+  --ave-accent-text: #7a1429;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #a8233c;
+
+  --ave-hover: #e6dad4;
+  --ave-pressed: #d6c7c1;
+  --ave-selected: #e2ddc3;
+
+  --ave-success: #454c14;
+  --ave-warning: #684800;
+  --ave-danger: #8b3a08;
+  --ave-danger-tint: #f3dcc6;
+
+  --ave-input: #fffaf4;
+
+  --ave-caption:
+    repeating-linear-gradient(90deg, var(--ave-mark) 0 8px, transparent 8px 14px) 0 calc(100% - 4px) / 100% 2px
+    no-repeat,
+    #c9c4a0;
+  --ave-caption-text: #262029;
+  --ave-select: var(--ave-accent);
+  --ave-on-select: var(--ave-on-accent);
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

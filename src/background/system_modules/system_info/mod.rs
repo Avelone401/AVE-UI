@@ -7,10 +7,12 @@ use seelen_core::{
     handlers::SeelenEvent,
     system_state::{Core, Disk, Gpu, Memory, NetworkStatistics},
 };
+use slu_ipc::{ServiceIpc, messages::SvcAction};
 
-use crate::app::emit_to_webviews;
+use crate::{app::emit_to_webviews, error::Result};
 
-use self::{application::SystemInfo, domain::SystemInfoEvent};
+pub use self::application::SystemInfo;
+use self::domain::SystemInfoEvent;
 
 /// Manager instance, bridging its events to the webviews on first access.
 fn get_manager() -> &'static SystemInfo {
@@ -51,6 +53,13 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn get_system_memory() -> Memory {
         get_manager().memory()
+    }
+
+    pub async fn free_system_memory() -> Result<u64> {
+        let manager = get_manager();
+        let before = manager.refresh_memory().free;
+        ServiceIpc::send(SvcAction::FreeUnusedMemory).await?;
+        Ok(manager.refresh_memory().free.saturating_sub(before))
     }
 
     pub fn get_system_cores() -> Vec<Core> {

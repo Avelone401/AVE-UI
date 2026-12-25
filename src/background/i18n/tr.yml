@@ -1,91 +1,116 @@
-auth:
-  login_failed_body: >-
-    Oturum açma sırasında bir şeyler ters gitti. Bu durum devam ederse Windows
-    'Kimlik Bilgisi Yöneticisi' hizmetinin (VaultSvc) etkinleştirildiğinden ve
-    çalıştığından emin olun ve tekrar deneyin.
-  login_failed_title: giriş başarısız oldu
-cancel: İptal etmek
-done: Tamamlamak
+cancel: İptal
+done: Tamam
 elevated:
-  description: >-
-    Seelen UI yönetici ayrıcalıklarıyla çalışıyor.
-
-    Bu, herhangi bir özelliği eklemez veya iyileştirmez ve güvenlik riski
-    oluşturabilir.
-
-    Daha iyi güvenlik için lütfen yönetici izinleri olmadan yeniden başlatın.
-  title: Yönetici olarak çalıştırma
+  description: |-
+    Seelen UI yönetici yetkisiyle çalışıyor.
+    Bu hiçbir özellik kazandırmaz ve güvenlik riski oluşturabilir.
+    Daha güvenli kullanım için yönetici yetkisi olmadan yeniden başlatın.
+  title: Yönetici olarak çalışıyor
 file_explorer: Dosya Gezgini
+first_start:
+  close_body: |-
+    AVE UI ile %{app} aynı anda çalışamaz, çünkü ikisi de görev çubuğunun yerine geçiyor.
+
+    Önce %{app}'ı kapatın (kendi ayarlarında: Extras > Quit/Exit), sonra "Yeniden dene" düğmesine basın. %{app} kurulu kalır, ayarları değişmez.
+  close_title: "%{app} açık"
+  failures_body: |-
+    %{app}'dan %{count} dosya alınamadı, geri kalan her şey hazır:
+
+    %{list}
+
+    Dosyaların asılları yerinde duruyor.
+  failures_title: Bazı dosyalar alınamadı
+  import: Al
+  import_body: |-
+    %{app}'daki ayarlarınız ve duvar kağıtlarınız alınsın mı?
+
+    Al: Dock'a ve çubuğa eklediğiniz öğeler, kısayollarınız, temalarınız ve duvar kağıtlarınız buraya kopyalanır. %{app}'da hiçbir şey değişmez.
+
+    Temiz başla: AVE UI varsayılan ayarlarıyla açılır.
+  import_title: AVE UI'a hoş geldiniz
+  retry: Yeniden dene
+  start_clean: Temiz başla
 resource:
-  added: Yeni bir kaynak eklendi
-  download_failed_body: >-
-    Kaynak indirilirken bir şeyler ters gitti, lütfen bunu Seelen geliştirici
-    ekibine bildirin.
-  download_failed_title: Kaynak indirme başarısız oldu
-  downloading: Varlıklar indiriliyor...
-  downloading_body: Bu işlem birkaç saniye sürebilir, lütfen pencereyi kapatmayın.
+  added: Yeni içerik eklendi
   enable: Etkinleştir
-  login_required_action: Oturum aç
-  login_required_body: Bu kaynağı indirmek için oturum açmanız gerekiyor.
-  login_required_title: Oturum açmanız gerekiyor
+  files: İçerik dosyaları
+  install_failed_body: Dosya bozuk olabilir veya uygulamanın başka bir sürümü için hazırlanmış olabilir.
+  install_failed_title: İçerik eklenemedi
+  installing: İçerik ekleniyor...
+  installing_body: Bu birkaç saniye sürebilir, lütfen pencereyi kapatmayın.
+  needs_account: Bu içerik yalnızca ücretli bir hesapla çalışıyor, AVE UI'da ise hesap yok.
+  pick_file: İçerik dosyası seçin
 runtime:
-  corrupted_data: Bozuk veriler
-  corrupted_file: >-
-    Bir yapılandırma dosyası bozulmuş, bunun yerine varsayılan değerler
-    kullanılıyor.
-  corrupted_file_path: Bozuk dosya yolu
+  corrupted_data: Veriler bozuk
+  corrupted_file: Bir ayar dosyası bozulmuş, varsayılan değerler kullanılıyor.
+  corrupted_file_path: Bozuk dosyanın yolu
   download: İndirme sayfasına git
-  files_integrity: >-
-    Uygulama dosyalarının bütünlüğünü doğrulayamadık.
-
-    Dosyalar değiştirilmiş, bozulmuşsa veya yükleme tamamlanmamışsa bu durum
-    meydana gelebilir.
-
-    Güvenlik nedeniyle Seelen kullanıcı arayüzü devam edemiyor.
-
-    Lütfen resmi web sitesinden yeniden yükleyin.
-  files_integrity_title: Güvenlik Uyarısı - Dosya Bütünlüğü Denetimi Başarısız
-  not_found: WebView2 Çalışma Zamanı bulunamadı
-  not_found_description: >-
-    Seelen kullanıcı arayüzü Webview2 Çalışma Zamanı gerektirir. Lütfen
-    yükleyin.
-  outdated: WebView2 Çalışma Zamanı güncel değil
+  files_integrity: |-
+    Uygulama dosyalarının bütünlüğü doğrulanamadı.
+    Dosyalar değiştirilmiş veya bozulmuş ya da kurulum yarım kalmış olabilir.
+    Güvenlik nedeniyle Seelen UI devam edemiyor.
+    Lütfen kurulum dosyasını yeniden çalıştırın.
+  files_integrity_title: Güvenlik uyarısı - Dosya bütünlüğü doğrulanamadı
+  not_found: WebView2 Runtime bulunamadı
+  not_found_description: Seelen UI'ın çalışması için WebView2 Runtime gerekir. Lütfen yükleyin.
+  outdated: WebView2 Runtime eski
   outdated_description: >-
-    Seelen kullanıcı arayüzü, Webview2 Çalışma Zamanı %{min_version} veya üstünü
-    gerektirir. Lütfen güncelleyin.
+    Seelen UI için WebView2 Runtime %{min_version} veya daha yeni bir sürüm
+    gerekir. Lütfen güncelleyin.
 service:
   not_running: Seelen UI Hizmeti çalışmıyor
   not_running_description: >-
-    Seelen UI Hizmeti (slu-service), uygulamanın düzgün çalışması için bir
-    bağımlılık/yardımcıdır.
+    Seelen UI Hizmeti (slu-service), uygulamanın düzgün çalışması için gereken
+    yardımcı programdır.
   not_running_ok: Hizmeti başlat
 shortcut:
   conflicts:
-    body: >-
-      Bazı kısayollar birden fazla eyleme atanmıştır; lütfen bunları yeniden
-      atayın.
-    dismiss: Azletmek
-    review: Gözden geçirmek
-    title: Kısayol Çakışmaları Algılandı
+    body: Bazı kısayollar birden fazla işleme atanmış, lütfen yeniden atayın.
+    dismiss: Kapat
+    review: İncele
+    title: Çakışan kısayollar var
   register:
-    placeholder: Herhangi bir tuş kombinasyonuna basın
-    title: Yeni kısayol kaydetme
+    placeholder: Bir tuş kombinasyonuna basın
+    title: Yeni kısayol ata
+startup:
+  conflict_body: |-
+    %{app} de Windows ile birlikte açılacak şekilde ayarlı, ama ikisi aynı anda çalışamaz.
+
+    Bilgisayar açılınca yalnızca AVE UI başlasın istiyorsanız %{app} ayarlarında "Run on startup?" seçeneğini kapatın.
+  conflict_title: "%{app} de Windows ile açılıyor"
+toolbar_menu:
+  dock_hide: Dock'u gizle
+  dock_merge: Dock ile birleştir
+  dock_show: Dock'u göster
+  free_memory: Kullanılmayan belleği boşalt
+  helpers: Yardımcı programlar
+  items: Öğeler
+  manage_helpers: Programları düzenle
+  restore: Varsayılana döndür
+  settings: Ayarlar
+  task_manager: Görev Yöneticisi
+wallpaper:
+  images: Resimler
+  images_and_videos: Resimler ve videolar
+  next: Sonraki duvar kağıdı
+  pick_files: Duvar kağıtlarını seçin
+  videos: Videolar
 widget_liveness:
   failed_description: |-
-    '%{widget_name}' widget'ı birçok kez yanıt vermeyi durdurdu.
+    '%{widget_name}' widget'ı çok kez yanıt vermedi.
 
     Uygulamayı yeniden başlatmayı deneyebilirsiniz.
-  failed_title: Widget Hatası
+  failed_title: Widget hatası
 widget_permissions:
-  perm_kill_processes: uygulamaları kapatmaya zorla
+  perm_kill_processes: uygulamaları zorla kapatmak
   perm_manage_app_windows: >-
-    diğer uygulamaların pencerelerini kontrol edin (odaklayın, kapatın, simge
-    durumuna küçültün, taşıyın)
-  perm_modify_configuration: Seelen kullanıcı arayüzü yapılandırmasını değiştirin
-  perm_open_file: dosyaları aç
-  perm_run: programları çalıştır
+    diğer uygulamaların pencerelerini yönetmek (öne getirmek, kapatmak,
+    küçültmek, taşımak)
+  perm_modify_configuration: Seelen UI ayarlarını değiştirmek
+  perm_open_file: dosya açmak
+  perm_run: program çalıştırmak
   request_description: |-
-    '%{widget_name}' widget'ı %{command} için izin istiyor.
+    '%{widget_name}' widget'ı şunun için izin istiyor: %{command}.
 
-    Buna izin vermek istiyor musun?
-  request_title: Widget İzin Talebi
+    İzin vermek istiyor musunuz?
+  request_title: Widget izin istiyor

@@ -6,16 +6,17 @@ mod windows;
 
 use std::{
     path::{Path, PathBuf},
-    sync::LazyLock,
+    sync::{
+        Arc, LazyLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use crossbeam_channel::{Sender, bounded, unbounded};
 
 use crate::{error::Result, platform};
 
-use super::domain::{
-    NativeWallpaperSystem, OriginalWallpaper, SavedState, black_bmp, is_seelen_owned, paths_eq,
-};
+use super::domain::{NativeWallpaperSystem, OriginalWallpaper, SavedState, black_bmp, paths_eq};
 
 #[cfg(windows)]
 type Platform = windows::WindowsNativeWallpaper;
@@ -24,7 +25,8 @@ const STATE_FILENAME: &str = "state.json";
 const BLACK_FILENAME: &str = "black.bmp";
 
 pub struct NativeWallpaperManager {
-    worker: Sender<Request>,
+    worker: Sender<Job>,
+    is_changing_to_next: Arc<AtomicBool>,
 }
 
 impl NativeWallpaperManager {
@@ -35,36 +37,64 @@ impl NativeWallpaperManager {
     }
 
     fn create() -> Self {
+        Self::new(spawn_worker())
+    }
+
+    fn new(worker: Sender<Job>) -> Self {
         Self {
-            worker: spawn_worker(),
+            worker,
+            is_changing_to_next: Arc::new(AtomicBool::new(false)),
         }
     }
 
     /// Sets the native wallpaper, `None` means black. Blocks until applied.
     pub fn set(&self, path: Option<PathBuf>) -> Result<()> {
-        self.request(Job::Set(path))
+        self.wait_for(|answer| Job::Set(path, answer))
     }
 
     /// Restores the user's original wallpaper, no-op if it was never changed. Blocks until restored.
     pub fn restore(&self) -> Result<()> {
-        self.request(Job::Restore)
+        self.wait_for(Job::Restore)
     }
 
-    fn request(&self, job: Job) -> Result<()> {
-        let (tx, rx) = bounded(1);
+    /// Shows the next image of the user's slideshow on all the monitors, no-op without a slideshow.
+    /// It takes around a second for each monitor, so it isn't waited, and it's ignored meanwhile.
+    pub fn next(&self) -> Result<()> {
+        if self.is_changing_to_next.swap(true, Ordering::AcqRel) {
+            return Ok(());
+        }
+        let change = ChangeToNext(self.is_changing_to_next.clone());
+        self.send(Job::Next(change))
+    }
+
+    fn wait_for(&self, job: impl FnOnce(Sender<Result<()>>) -> Job) -> Result<()> {
+        let (answer, answered) = bounded(1);
+        self.send(job(answer))?;
+        answered.recv()?
+    }
+
+    fn send(&self, job: Job) -> Result<()> {
         self.worker
-            .send((job, tx))
+            .send(job)
             .map_err(|_| "Native wallpaper worker is not running")?;
-        rx.recv()?
+        Ok(())
     }
 }
 
 enum Job {
-    Set(Option<PathBuf>),
-    Restore,
+    Set(Option<PathBuf>, Sender<Result<()>>),
+    Restore(Sender<Result<()>>),
+    Next(ChangeToNext),
 }
 
-type Request = (Job, Sender<Result<()>>);
+/// A change to the next image, until it's dropped no other one is started.
+struct ChangeToNext(Arc<AtomicBool>);
+
+impl Drop for ChangeToNext {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
 
 struct Worker {
     platform: Platform,
@@ -123,17 +153,15 @@ impl Worker {
                 });
             }
             Some(state) => {
-                // the user (or another app) changed the wallpaper while we managed it,
-                // that one is now the wallpaper to restore.
-                let changed_externally = current.iter().any(|(_, wallpaper)| {
-                    !state.is_applied(wallpaper) && !is_seelen_owned(wallpaper)
-                });
-                if changed_externally {
+                let by_monitor = state.wallpapers_to_restore(&current);
+                if state.is_changed_externally(&current) {
                     log::info!(
                         "Native wallpaper was changed externally, saving it as the original"
                     );
-                    state.original = self.platform.snapshot(current.clone())?;
+                    state.original = self.platform.snapshot(by_monitor)?;
                     state.applied = None;
+                } else {
+                    state.original.by_monitor = by_monitor;
                 }
             }
         }
@@ -169,6 +197,17 @@ impl Worker {
 
         if let Ok(folder) = self.folder() {
             let _ = std::fs::remove_file(folder.join(STATE_FILENAME));
+        }
+        Ok(())
+    }
+
+    fn next(&self) -> Result<()> {
+        if !self.platform.is_slideshow_running()? {
+            log::debug!("There is no slideshow to change to the next wallpaper");
+            return Ok(());
+        }
+        for _ in self.platform.wallpapers()? {
+            self.platform.advance_slideshow()?;
         }
         Ok(())
     }
@@ -215,10 +254,10 @@ impl Worker {
     fn save(&self) -> Result<()> {
         let folder = self.folder()?;
         std::fs::create_dir_all(folder)?;
-        std::fs::write(
-            folder.join(STATE_FILENAME),
-            serde_json::to_vec_pretty(&self.state)?,
-        )?;
+        // replaced at once, a file that is only half written would lose the original wallpaper
+        let new_file = folder.join(format!("{STATE_FILENAME}.new"));
+        std::fs::write(&new_file, serde_json::to_vec_pretty(&self.state)?)?;
+        std::fs::rename(new_file, folder.join(STATE_FILENAME))?;
         Ok(())
     }
 
@@ -234,8 +273,8 @@ impl Worker {
     }
 }
 
-fn spawn_worker() -> Sender<Request> {
-    let (tx, rx) = unbounded::<Request>();
+fn spawn_worker() -> Sender<Job> {
+    let (tx, rx) = unbounded::<Job>();
     let spawned = std::thread::Builder::new()
         .name("Native Wallpaper".to_string())
         .spawn(move || {
@@ -244,16 +283,59 @@ fn spawn_worker() -> Sender<Request> {
                 log::error!("Native wallpaper worker could not be initialized: {err:?}");
             }
             let mut worker = Worker::load(platform);
-            for (job, response) in rx {
-                let result = match job {
-                    Job::Set(path) => worker.set(path),
-                    Job::Restore => worker.restore(),
-                };
-                let _ = response.send(result);
+            for job in rx {
+                match job {
+                    Job::Set(path, answer) => {
+                        let _ = answer.send(worker.set(path));
+                    }
+                    Job::Restore(answer) => {
+                        let _ = answer.send(worker.restore());
+                    }
+                    Job::Next(_change) => {
+                        if let Err(err) = worker.next() {
+                            log::error!("Failed to change to the next wallpaper: {err:?}");
+                        }
+                    }
+                }
             }
         });
     if let Err(err) = spawned {
         log::error!("Failed to spawn the native wallpaper worker: {err:?}");
     }
     tx
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{sync::Arc, time::Duration};
+
+    use super::*;
+
+    /// The images take around a second to change on each monitor, and a request that takes longer
+    /// than a few seconds is sent again.
+    #[test]
+    fn the_change_to_the_next_wallpaper_is_not_waited_nor_repeated() {
+        let (worker, requests) = unbounded();
+        let manager = Arc::new(NativeWallpaperManager::new(worker));
+
+        let (tx, asked) = bounded(1);
+        std::thread::spawn({
+            let manager = manager.clone();
+            move || {
+                for _ in 0..3 {
+                    manager.next().unwrap();
+                }
+                tx.send(()).unwrap();
+            }
+        });
+        assert!(
+            asked.recv_timeout(Duration::from_secs(1)).is_ok(),
+            "it waits until the images change"
+        );
+        assert_eq!(requests.len(), 1, "it's already changing");
+
+        drop(requests.recv());
+        manager.next().unwrap();
+        assert_eq!(requests.len(), 1, "the previous change ended");
+    }
 }

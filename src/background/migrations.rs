@@ -1,30 +1,11 @@
 use seelen_core::resource::WidgetId;
-use tauri::{Manager, path::BaseDirectory};
+use tauri::Manager;
 
 use crate::{app::get_app_handle, error::Result, utils::constants::SEELEN_COMMON};
 
 pub struct Migrations;
 
 impl Migrations {
-    // migration of user settings files below v1.8.3
-    fn migration_v1_8_3() -> Result<()> {
-        let path = get_app_handle().path();
-        let data_path = path.app_data_dir()?;
-
-        let old_path = path.resolve(".config/seelen", BaseDirectory::Home)?;
-        if old_path.exists() {
-            log::trace!("Migrating user settings from {old_path:?}");
-            for entry in std::fs::read_dir(&old_path)?.flatten() {
-                if entry.file_type()?.is_dir() {
-                    continue;
-                }
-                std::fs::copy(entry.path(), data_path.join(entry.file_name()))?;
-            }
-            std::fs::remove_dir_all(&old_path)?;
-        }
-        Ok(())
-    }
-
     // migration of user settings files below v2.1.0
     fn migration_v2_1_0() -> Result<()> {
         let old_folder = SEELEN_COMMON.app_data_dir().join("placeholders");
@@ -91,7 +72,6 @@ impl Migrations {
     }
 
     pub fn run_all() -> Result<()> {
-        Self::migration_v1_8_3()?;
         Self::migration_v2_1_0()?;
         Self::migration_v2_3_9()?;
         Self::migration_v2_4_10()?;

@@ -2,6 +2,7 @@
   import type { BluetoothDevice, DevicePairingNeededAction } from "@seelen-ui/lib/types";
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
+  import { percent } from "libs/ui/svelte/utils/i18n";
   import { t } from "../i18n";
   import { getBatteryIconName, getIconNameForBTDevice } from "libs/ui/svelte/utils/bluetoothIcons";
   import { BluetoothOperation, globalState } from "../state.svelte";
@@ -205,7 +206,7 @@
     <Icon iconName={getIconNameForBTDevice(device) as any} title={getDeviceTooltip()} />
 
     {#if device.batteryLevel != null}
-      <span class="bt-device-battery" title={`${device.batteryLevel}%`}>
+      <span class="bt-device-battery" title={$percent(device.batteryLevel)}>
         <Icon iconName={getBatteryIconName(device.batteryLevel) as any} />
       </span>
     {/if}

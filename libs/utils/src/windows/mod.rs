@@ -9,10 +9,14 @@ mod app_bar;
 mod com;
 mod foreground;
 mod iterator;
+mod mutex;
+mod placement;
 mod string;
 
 pub use app_bar::*;
 pub use com::*;
 pub use foreground::*;
 pub use iterator::*;
+pub use mutex::*;
+pub use placement::*;
 pub use string::*;

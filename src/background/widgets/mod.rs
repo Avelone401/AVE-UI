@@ -1,3 +1,4 @@
+mod browser_exits;
 pub mod cli;
 pub mod loader;
 pub mod manager;
@@ -103,13 +104,25 @@ fn trigger_widget_inner(
         Ok(false)
     })?;
 
-    if should_start_webview
-        && let Some(creation) = WIDGET_MANAGER
+    if should_start_webview {
+        let creation = WIDGET_MANAGER
             .deployments
-            .get(&label.widget_id, |c| c.start_webview(&label))
-            .flatten()
-    {
-        creation.execute();
+            .get(&label.widget_id, |c| {
+                c.start_webview(&label).or_else(|| {
+                    if matches!(c.definition.instances, WidgetInstanceMode::Single)
+                        && !c.pods.contains_key(&label)
+                    {
+                        c.reconcile();
+                        c.start_webview(&label)
+                    } else {
+                        None
+                    }
+                })
+            })
+            .flatten();
+        if let Some(creation) = creation {
+            creation.execute();
+        }
     }
     Ok(())
 }

@@ -9,6 +9,7 @@ import {
 } from "@seelen-ui/lib/types";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { AppOrFileWegItem } from "./types.ts";
+import { getTasksToEnd } from "./endTask.ts";
 import { dockStateActions } from "./state/items.svelte.ts";
 import { fullSettings } from "./state/settings.svelte.ts";
 import { jumpListsState } from "./state/jumpLists.ts";
@@ -53,7 +54,9 @@ Widget.self.webview.listen(onAppMenuClick, ({ payload }) => {
   } else if (key === "close") {
     windows.forEach((w) => invoke(SeelenCommand.WegCloseApp, { id: w.id }));
   } else if (key === "kill") {
-    windows.forEach((w) => invoke(SeelenCommand.WegKillApp, { id: w.id }));
+    for (const { id } of getTasksToEnd(windows)) {
+      invoke(SeelenCommand.WegKillApp, { id }).catch(console.error);
+    }
   } else if (key === "edit_app_icon") {
     const entry = iconPackManager.value.getIconEntry({ path: item.path, umid: item.umid });
     invoke(SeelenCommand.TriggerWidget, {
@@ -209,13 +212,13 @@ function buildUserApplicationContextMenu({ t, item, windows, alignX, alignY }: M
       danger: true,
     });
 
-    const settings = fullSettings.value.byWidget["@seelen/weg"];
-    if (settings.showEndTask) {
+    const tasks = getTasksToEnd(windows);
+    if (tasks.length && fullSettings.value.byWidget["@seelen/weg"].showEndTask) {
       items.push({
         type: "Item",
         key: "kill",
         icon: "MdOutlineDangerous",
-        label: windows.length > 1 ? t("app_menu.kill_multiple") : t("app_menu.kill"),
+        label: tasks.length > 1 ? t("app_menu.kill_multiple") : t("app_menu.kill"),
         callbackEvent: onAppMenuClick,
         danger: true,
       });

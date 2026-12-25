@@ -19,7 +19,11 @@ use seelen_core::{
     system_state::{FocusedApp, MonitorId, UserAppWindow, WindowHandle, WindowIdentity, ZOrder},
 };
 
-use crate::{error::Result, utils::lock_free::TracedMutex};
+use crate::{
+    error::{Result, ResultLogExt},
+    system_modules::{apps::UserAppsManager, monitors::MonitorManager},
+    utils::lock_free::TracedMutex,
+};
 
 use super::{monitor::Monitor, process::Process};
 
@@ -95,6 +99,11 @@ impl Window {
 
     pub fn process(&self) -> Process {
         Process::from_id(self.process_id())
+    }
+
+    /// Process of the app shown by the window, which isn't always the one that owns the window.
+    pub fn app_process(&self) -> Result<Process> {
+        self.0.app_process()
     }
 
     pub fn exe_path(&self) -> Result<PathBuf> {
@@ -229,9 +238,43 @@ impl Window {
         self.0.is_uac_prompt()
     }
 
+    /// Shows the window over the others without activating it. Unlike [`Self::focus`] it leaves the
+    /// input of the focused app alone, so something that is being dragged from it isn't dropped.
+    pub fn raise(&self) -> Result<()> {
+        if self.is_minimized() {
+            self.keep_monitor_on_restore().log_error();
+            self.0.set_state_async(WindowState::ShownNoActivate)?;
+        }
+        self.0.raise()
+    }
+
+    /// Restores a minimized window on the monitor where the user left it.
     pub fn unminimize(&self) -> Result<()> {
         if self.is_minimized() {
+            // on failure the window is still restored, on the monitor picked by the OS
+            self.keep_monitor_on_restore().log_error();
             self.0.unminimize()?;
+        }
+        Ok(())
+    }
+
+    /// The OS restores a maximized window on the monitor of its unmaximized rect, which is not the
+    /// one where it was maximized if the app (or a shortcut) moved the window while maximized.
+    fn keep_monitor_on_restore(&self) -> Result<()> {
+        let Some(rect) = self.0.rect_behind_maximized()? else {
+            return Ok(());
+        };
+        let Some(monitor_id) = UserAppsManager::instance().monitor_of(self.handle()) else {
+            return Ok(());
+        };
+        let monitors = MonitorManager::instance().get_cached_data();
+        // the monitor could have been disconnected while the window was minimized
+        let Some(monitor) = monitors.iter().find(|m| m.id == monitor_id) else {
+            return Ok(());
+        };
+        if let Some(rect) = moved_to_monitor(&rect, &monitor.rect, monitors.iter().map(|m| &m.rect))
+        {
+            self.0.set_rect_behind_maximized(&rect)?;
         }
         Ok(())
     }
@@ -318,5 +361,98 @@ impl Debug for Window {
 impl Display for Window {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         Display::fmt(&self.0, f)
+    }
+}
+
+/// The rect moved to the same place of the `target` monitor, shrunk if it doesn't fit there.
+/// `None` if most of the rect is already on `target`.
+fn moved_to_monitor<'a>(
+    rect: &Rect,
+    target: &Rect,
+    monitors: impl Iterator<Item = &'a Rect>,
+) -> Option<Rect> {
+    let area_on = |monitor: &Rect| {
+        rect.intersection(monitor)
+            .map_or(0, |r| i64::from(r.width()) * i64::from(r.height()))
+    };
+    let current = monitors
+        .filter(|monitor| area_on(monitor) > 0)
+        .max_by_key(|monitor| area_on(monitor));
+    if current == Some(target) {
+        return None;
+    }
+
+    // a rect out of every monitor goes to the corner of the target
+    let origin = current.map_or(rect.position(), Rect::position);
+    let width = rect.width().min(target.width());
+    let height = rect.height().min(target.height());
+    let left = target.left + rect.left - origin.x;
+    let top = target.top + rect.top - origin.y;
+    let left = left.min(target.right - width).max(target.left);
+    let top = top.min(target.bottom - height).max(target.top);
+    Some(Rect {
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PRIMARY: Rect = rect(0, 0, 1920, 1080);
+    /// On the left, slightly lower than the primary one.
+    const LEFT: Rect = rect(-1920, 3, 0, 1083);
+    const SMALL: Rect = rect(1920, 0, 2720, 600);
+
+    const fn rect(left: i32, top: i32, right: i32, bottom: i32) -> Rect {
+        Rect {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    }
+
+    fn moved(rect: Rect, target: &Rect) -> Option<Rect> {
+        moved_to_monitor(&rect, target, [&PRIMARY, &LEFT, &SMALL].into_iter())
+    }
+
+    #[test]
+    fn keeps_a_rect_that_already_is_on_the_monitor() {
+        assert_eq!(moved(rect(300, 200, 1000, 600), &PRIMARY), None);
+        assert_eq!(moved(rect(-1620, 203, -920, 603), &LEFT), None);
+        // most of it is on the left one
+        assert_eq!(moved(rect(-600, 200, 100, 600), &LEFT), None);
+    }
+
+    #[test]
+    fn moves_the_rect_to_the_same_place_of_the_other_monitor() {
+        assert_eq!(
+            moved(rect(300, 200, 1000, 600), &LEFT),
+            Some(rect(-1620, 203, -920, 603))
+        );
+        assert_eq!(
+            moved(rect(-1620, 203, -920, 603), &PRIMARY),
+            Some(rect(300, 200, 1000, 600))
+        );
+    }
+
+    #[test]
+    fn fits_the_rect_in_a_smaller_monitor() {
+        assert_eq!(
+            moved(rect(1000, 500, 1900, 1000), &SMALL),
+            Some(rect(1920, 100, 2720, 600))
+        );
+    }
+
+    #[test]
+    fn brings_back_a_rect_that_is_out_of_every_monitor() {
+        assert_eq!(
+            moved(rect(5000, 5000, 5700, 5400), &LEFT),
+            Some(rect(-1920, 3, -1220, 403))
+        );
     }
 }

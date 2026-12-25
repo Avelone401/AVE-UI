@@ -4,6 +4,7 @@ use std::{
 };
 
 use seelen_core::resource::{ResourceId, WidgetId};
+use slu_ipc::identity;
 use tauri::Manager;
 
 use crate::{app::get_app_handle, platform::paths};
@@ -47,7 +48,7 @@ impl SeelenCommon {
         let temp_dir = resolver
             .temp_dir()
             .expect("Failed to get temp dir")
-            .join("com.seelen.seelen-ui");
+            .join(identity::APP_ID);
 
         let system_dir = paths::os_root_dir().expect("Failed to get system dir");
 

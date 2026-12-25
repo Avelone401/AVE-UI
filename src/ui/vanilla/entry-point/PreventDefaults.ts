@@ -34,7 +34,12 @@ globalThis.addEventListener("contextmenu", (e) => e.preventDefault(), {
   capture: true,
 });
 
-// Prevent drag-and-drop (files, links, images)
+// Prevent drag-and-drop (files, links, images) where the widget doesn't take it. Without the effect
+// the drop could be done as a move, and the app where the file comes from would delete it.
 globalThis.addEventListener("drop", (e) => e.preventDefault());
-globalThis.addEventListener("dragover", (e) => e.preventDefault());
+globalThis.addEventListener("dragover", (e) => {
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+});
 globalThis.addEventListener("dragstart", (e) => e.preventDefault());

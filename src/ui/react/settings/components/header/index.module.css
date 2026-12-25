@@ -1,7 +1,9 @@
 .header {
   height: 100%;
 
-  background-color: light-dark(#00000008, #0000001a);
+  /* the looks with old windows bring their own title bar */
+  background: var(--ave-caption, var(--color-gray-100));
+  color: var(--ave-caption-text, inherit);
   border-bottom: 1px solid var(--color-gray-200);
 
   font-weight: 600;
@@ -25,9 +27,13 @@
     align-items: center;
     gap: var(--spacing-s);
     overflow: hidden;
+    justify-self: start;
+    max-width: 100%;
+    padding: 0 var(--spacing-2xs);
+    background-color: var(--ave-caption-label, transparent);
 
     a:hover {
-      color: var(--color-blue-500);
+      text-decoration: underline;
       cursor: pointer;
     }
 

@@ -206,7 +206,7 @@
             class:error
             bind:value={ssid}
             bind:this={ssidInputRef}
-            placeholder="SSID"
+            placeholder={$t("hotspot.ssid")}
           />
         {/if}
 

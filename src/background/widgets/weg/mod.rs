@@ -6,7 +6,7 @@ mod windows;
 #[cfg(windows)]
 use self::windows as imp;
 
-use seelen_core::state::WegItemData;
+use seelen_core::state::{SeelenWegSettings, WegItemData};
 use slu_ipc::messages::SvcAction;
 
 use crate::{
@@ -22,9 +22,19 @@ impl SeelenWeg {
     #[allow(dead_code)]
     pub fn get_weg_size_on_monitor(monitor: &Monitor) -> Result<i32> {
         let state = FULL_STATE.load();
-        let settings: &seelen_core::state::SeelenWegSettings = &state.settings.by_widget.weg;
+        let settings: &SeelenWegSettings = &state.settings.by_widget.weg;
         let total_size = (settings.total_size() as f64 * monitor.scale_factor()?) as i32;
         Ok(total_size)
+    }
+
+    /// Changes only the settings of the dock, and saves them.
+    pub fn update_settings(change: impl Fn(&mut SeelenWegSettings)) -> Result<()> {
+        FULL_STATE.rcu(|state| {
+            let mut state = state.cloned();
+            change(&mut state.settings.by_widget.weg);
+            state
+        });
+        FULL_STATE.load().write_settings()
     }
 
     // ====================

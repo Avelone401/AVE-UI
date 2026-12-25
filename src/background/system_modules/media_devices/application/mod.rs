@@ -3,14 +3,14 @@ mod windows;
 
 use std::sync::LazyLock;
 
-use seelen_core::system_state::MediaDevice;
+use seelen_core::{state::SoundChannel, system_state::MediaDevice};
 
 use crate::{
     error::{Result, ResultLogExt},
     event_manager,
 };
 
-use super::domain::{MediaDevicesEvent, MediaDevicesSysEvent, MediaDevicesSystem};
+use super::domain::{MediaDevicesEvent, MediaDevicesSysEvent, MediaDevicesSystem, VolumeChange};
 
 #[cfg(windows)]
 type Platform = windows::WindowsMediaDevices;
@@ -77,5 +77,21 @@ impl MediaDevicesManager {
     ) -> Result<()> {
         self.platform
             .set_volume_level(device_id, session_id, level.clamp(0.0, 1.0))
+    }
+
+    /// Changes the volume of the primary channel, or the one of the computer while there is no
+    /// primary channel or it isn't playing, so the volume keys always do something.
+    pub fn change_primary_channel(
+        &self,
+        primary: Option<&SoundChannel>,
+        change: VolumeChange,
+    ) -> Result<()> {
+        if let Some(channel) = primary
+            && let Some(playing) = self.platform.change_channel(&channel.id, change)?
+        {
+            Self::send(MediaDevicesEvent::PrimaryChannelUsed(playing));
+            return Ok(());
+        }
+        self.platform.change_default_output(change)
     }
 }

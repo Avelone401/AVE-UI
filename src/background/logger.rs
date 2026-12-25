@@ -1,6 +1,7 @@
 use std::sync::LazyLock;
 
 use owo_colors::OwoColorize;
+use slu_ipc::identity::{APP_ID, APP_NAME};
 
 use crate::{error::Result, platform::paths};
 
@@ -24,14 +25,14 @@ impl SeelenLogger {
     const MAX_LOG_SIZE: u64 = 5 * 1024 * 1024; // 5MB
 
     pub fn init() -> Result<()> {
-        let logs_folder = paths::local_data_dir()?.join("com.seelen.seelen-ui/logs");
+        let logs_folder = paths::local_data_dir()?.join(APP_ID).join("logs");
         std::fs::create_dir_all(&logs_folder)?;
 
-        let log_path = logs_folder.join("Seelen UI.log");
+        let log_path = logs_folder.join(format!("{APP_NAME}.log"));
         if log_path.exists() {
             let metadata = std::fs::metadata(&log_path)?;
             if metadata.len() > Self::MAX_LOG_SIZE {
-                let bak_path = logs_folder.join("Seelen UI.log.bak");
+                let bak_path = logs_folder.join(format!("{APP_NAME}.log.bak"));
                 std::fs::rename(&log_path, &bak_path)?;
             }
         }
@@ -54,7 +55,6 @@ impl SeelenLogger {
             .level_for("os_info", log::LevelFilter::Error)
             .level_for("notify", log::LevelFilter::Error)
             .level_for("notify_debouncer_full", log::LevelFilter::Error)
-            .level_for("discord_presence", log::LevelFilter::Error)
             .level_for("wmi", log::LevelFilter::Error)
             .level_for("tungstenite", log::LevelFilter::Error)
             .level_for("tokio_tungstenite", log::LevelFilter::Error)

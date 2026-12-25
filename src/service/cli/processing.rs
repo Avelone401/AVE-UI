@@ -1,12 +1,18 @@
+use std::time::Duration;
+
 use slu_ipc::messages::{IpcResponse, SvcAction};
 
 use crate::{
     error::Result,
     modules::{
-        hotkeys::HotkeysManager, native_wallpaper::NativeWallpaperManager, startup::StartupManager,
-        taskbar::TaskbarManager, window_positioning::WindowPositioningManager,
+        hotkeys::HotkeysManager, memory::MemoryManager, native_wallpaper::NativeWallpaperManager,
+        startup::StartupManager, taskbar::TaskbarManager,
+        window_positioning::WindowPositioningManager,
     },
 };
+
+/// The app only waits `IPC_TIMEOUT` for the answer and then it sends the action again.
+const MEMORY_ANSWER_LIMIT: Duration = Duration::from_secs(2);
 
 async fn _process_action(command: SvcAction) -> Result<()> {
     match command {
@@ -21,6 +27,9 @@ async fn _process_action(command: SvcAction) -> Result<()> {
         }
         SvcAction::SetWindowPosition { window, rect, .. } => {
             WindowPositioningManager::instance().set_position(window, &rect)?
+        }
+        SvcAction::SetRectBehindMaximized { window, rect } => {
+            WindowPositioningManager::instance().set_rect_behind_maximized(window, &rect)?
         }
         SvcAction::DeferWindowPositions {
             list,
@@ -50,11 +59,19 @@ async fn _process_action(command: SvcAction) -> Result<()> {
                 .await
                 .map_err(|err| err.to_string())??
         }
+        SvcAction::FreeUnusedMemory => {
+            let work = tokio::task::spawn_blocking(|| MemoryManager::instance().free_unused());
+            // if it takes longer it finishes on its own
+            if let Ok(finished) = tokio::time::timeout(MEMORY_ANSWER_LIMIT, work).await {
+                finished.map_err(|err| err.to_string())??
+            }
+        }
         SvcAction::RestoreNativeWallpaper => {
             tokio::task::spawn_blocking(|| NativeWallpaperManager::instance().restore())
                 .await
                 .map_err(|err| err.to_string())??
         }
+        SvcAction::NextNativeWallpaper => NativeWallpaperManager::instance().next()?,
     }
     Ok(())
 }

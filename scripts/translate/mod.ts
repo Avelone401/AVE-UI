@@ -3,7 +3,8 @@ import { SupportedLanguages } from "@seelen-ui/lib";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import yaml from "js-yaml";
 
-const targetLanguages = SupportedLanguages.filter((lang) => lang.value !== "en");
+// Turkish is written by hand, `libs/ui/i18n.test.ts` tells what is missing there.
+const targetLanguages = SupportedLanguages.filter(({ value }) => value !== "en" && value !== "tr");
 
 async function completeTranslationsFor(localesDir: string) {
   const translator = new GoogleTranslator({ source: "en" });

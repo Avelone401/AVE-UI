@@ -18,5 +18,8 @@ pub trait WindowPositioningSystem: Sized + Send + Sync {
     /// Moves and resizes the window, without activating it nor changing its z-order.
     fn set_position(&self, window: WindowHandle, rect: &Rect) -> Result<()>;
 
+    /// Changes the rect that a minimized window will take once restored and then unmaximized.
+    fn set_rect_behind_maximized(&self, window: WindowHandle, rect: &Rect) -> Result<()>;
+
     fn set_foreground(&self, window: WindowHandle) -> Result<()>;
 }

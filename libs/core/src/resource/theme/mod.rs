@@ -42,6 +42,9 @@ pub struct Theme {
     pub tokens_dark: Option<ThemeTokens>,
     /// Override the system accent color. Alpha value is ignored.
     pub accent_override: Option<Color>,
+    /// Color scheme the theme was designed for. While the theme is active the whole app uses it
+    /// (also the settings window) instead of following the one of the system.
+    pub color_scheme: Option<ThemeColorScheme>,
 }
 
 impl SluResource for Theme {
@@ -62,6 +65,15 @@ impl SluResource for Theme {
     fn assets_mut(&mut self) -> &mut AssetsTable {
         &mut self.assets
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(feature = "salvo", derive(salvo::oapi::ToSchema))]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum ThemeColorScheme {
+    Light,
+    Dark,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]

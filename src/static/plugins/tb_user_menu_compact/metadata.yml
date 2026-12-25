@@ -1,0 +1,15 @@
+id: "@default/user-menu-compact"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+icon: FaRegCircleUser
+target: "@seelen/fancy-toolbar"
+plugin:
+  scopes:
+    - User
+  tooltip: |-
+    return user.displayName;
+  template: |-
+    return user.profilePicturePath ? Image({ path: user.profilePicturePath }) : Icon({ name: "FaRegCircleUser" });
+  onClickV2: |-
+    trigger("@seelen/user-menu");

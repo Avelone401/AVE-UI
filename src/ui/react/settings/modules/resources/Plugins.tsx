@@ -1,4 +1,5 @@
 import { type Plugin, ResourceKind } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { ResourceText } from "libs/ui/react/components/ResourceText/index.tsx";
 import { useTranslation } from "react-i18next";
 import { useState } from "preact/hooks";
@@ -23,9 +24,7 @@ export function PluginsView() {
   }
 
   const filtered = search
-    ? plugins.value.filter((p) =>
-      resolveDisplayName(p.metadata.displayName, i18n.language).toLowerCase().includes(search.toLowerCase())
-    )
+    ? plugins.value.filter((p) => matchesSearch(resolveDisplayName(p.metadata.displayName, i18n.language), search))
     : plugins.value;
 
   const groupedByTarget = filtered.reduce((acc, plugin) => {

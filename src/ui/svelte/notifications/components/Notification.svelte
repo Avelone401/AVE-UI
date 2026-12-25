@@ -9,7 +9,9 @@
   } from "@seelen-ui/lib/types";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import FileIcon from "libs/ui/svelte/components/Icon/FileIcon.svelte";
+  import { toMomentLocale } from "libs/ui/svelte/utils/moment.ts";
   import moment from "moment";
+  import { locale } from "../i18n/index.ts";
 
   interface Props {
     notification: AppNotification;
@@ -106,7 +108,7 @@
       <div>{notification.appName}</div>
       <span>-</span>
       <div>
-        {moment(notification.date).fromNow()}
+        {moment(notification.date).locale(toMomentLocale($locale)).fromNow()}
       </div>
     </div>
     <button data-skin="transparent" onclick={handleClose}>

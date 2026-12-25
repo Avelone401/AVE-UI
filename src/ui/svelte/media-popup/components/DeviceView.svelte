@@ -2,7 +2,9 @@
   import { globalState } from "../state.svelte";
   import { t } from "../i18n";
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
-  import { FileIcon, Icon } from "libs/ui/svelte/components/Icon";
+  import { Icon } from "libs/ui/svelte/components/Icon";
+  import Equalizer from "./Equalizer.svelte";
+  import SoundChannel from "./SoundChannel.svelte";
   import VolumeControl from "./VolumeControl.svelte";
   import { groupSessionsByApp } from "../mixer";
 
@@ -14,19 +16,15 @@
 
   const device = $derived(globalState.selectedDevice);
 
-  const sessions = $derived(groupSessionsByApp(device?.sessions ?? []));
+  const output = $derived(device?.output);
+  const input = $derived(device?.input);
 
-  const iconName = $derived(device?.type === "input" ? "IoMicOutline" : "IoVolumeHighOutline");
-  const mutedIconName = $derived(
-    device?.type === "input" ? "IoMicOffOutline" : "IoVolumeMuteOutline",
-  );
+  const sessions = $derived(groupSessionsByApp(output?.sessions ?? []));
 
-  function openDeviceSettings() {
-    if (device) {
-      invoke(SeelenCommand.OpenFile, {
-        path: `ms-settings:sound-properties?endpointId=${device.id}`,
-      });
-    }
+  function openSettings(endpointId: string) {
+    invoke(SeelenCommand.OpenFile, {
+      path: `ms-settings:sound-properties?endpointId=${endpointId}`,
+    });
   }
 </script>
 
@@ -35,49 +33,54 @@
     <button data-skin="transparent" onclick={onBack}>
       <Icon iconName="IoArrowBack" />
     </button>
-    <span class="media-device-title">{device ? device.name : $t("device.missing")}</span>
+    <span class="media-device-title" title={device?.fullName}>{device ? device.name : $t("device.missing")}</span>
   </div>
 
   {#if !!device}
     <span class="media-control-label">{$t("device.volume")}</span>
-    <VolumeControl
-      deviceId={device.id}
-      value={device.volume}
-      icon={iconName}
-      mutedIcon={mutedIconName}
-      muted={device.muted}
-    />
+    {#if output}
+      <VolumeControl
+        deviceId={output.id}
+        value={output.volume}
+        icon="IoVolumeHighOutline"
+        mutedIcon="IoVolumeMuteOutline"
+        muted={output.muted}
+      />
+    {/if}
+    {#if input}
+      <VolumeControl
+        deviceId={input.id}
+        value={input.volume}
+        icon="IoMicOutline"
+        mutedIcon="IoMicOffOutline"
+        muted={input.muted}
+      />
+    {/if}
 
-    {#if device.type !== "input" && sessions.length > 0}
+    {#if output}
+      <Equalizer deviceId={output.id} />
+    {/if}
+
+    {#if output && sessions.length > 0}
       <span class="media-control-label">{$t("device.mixer")}</span>
       <div class="media-device-mixer">
         {#each sessions as channel (channel.appId)}
-          <div class="media-device-mixer-entry">
-            <div class="media-device-mixer-entry-icon">
-              {#if channel.isSystem}
-                <Icon iconName="BsSpeaker" />
-              {:else}
-                <FileIcon path={channel.iconPath} />
-              {/if}
-            </div>
-            <VolumeControl
-              value={channel.volume}
-              deviceId={device.id}
-              sessionName={channel.isSystem ? $t("device.channel.system") : channel.name}
-              sessionId={channel.sessionId}
-              icon={channel.muted ? mutedIconName : iconName}
-              mutedIcon={mutedIconName}
-              muted={channel.muted}
-            />
-          </div>
+          <SoundChannel deviceId={output.id} {channel} />
         {/each}
       </div>
     {/if}
 
     <div class="media-device-footer">
-      <button data-skin="transparent" onclick={openDeviceSettings}>
-        {$t("device.settings")}
-      </button>
+      {#if output}
+        <button data-skin="transparent" onclick={() => openSettings(output.id)}>
+          {$t(input ? "device.output_settings" : "device.settings")}
+        </button>
+      {/if}
+      {#if input}
+        <button data-skin="transparent" onclick={() => openSettings(input.id)}>
+          {$t(output ? "device.input_settings" : "device.settings")}
+        </button>
+      {/if}
     </div>
   {/if}
 </div>

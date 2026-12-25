@@ -9,17 +9,40 @@
   import { dockState, listToGroups } from "../state/items.svelte.ts";
   import { settingsState } from "../state/settings.svelte.ts";
   import { systemState } from "../state/system.svelte.ts";
-  import { getWindowsForItem, windowsState } from "../state/windows.svelte.ts";
-  import { dockShouldBeHidden, setDockIsDraggingItem } from "../state/hidden.svelte.ts";
+  import { getWindowsForItem } from "../state/itemWindows.ts";
+  import { windowsState } from "../state/windows.svelte.ts";
+  import { dockHandle, dockShouldBeHidden, setDockIsDraggingItem, setDockSpan } from "../state/hidden.svelte.ts";
   import { getSeelenWegMenu } from "../dockMenu.ts";
   import { createDragDropManager } from "libs/ui/dnd.ts";
   import type { SwItem } from "../types.ts";
+  import DockHandle from "./DockHandle.svelte";
   import DockItemsGroup from "./DockItemsGroup.svelte";
+  import StatusItems from "./StatusItems.svelte";
   import WegItemSwitch from "./WegItemSwitch.svelte";
 
   // Workaround for https://github.com/clauderic/dnd-kit/issues/2112
   const manager = createDragDropManager();
   onDestroy(() => manager.destroy());
+
+  let dockElement: HTMLDivElement;
+
+  $effect(() => {
+    const { left, top } = settingsState.widgetRect.webviewRect;
+    const horizontal = isHorizontal;
+
+    const toPhysical = (n: number) => Math.round(n * globalThis.devicePixelRatio);
+    const observer = new ResizeObserver(() => {
+      const rect = dockElement.getBoundingClientRect();
+      setDockSpan(
+        horizontal
+          ? { start: left + toPhysical(rect.left), end: left + toPhysical(rect.right) }
+          : { start: top + toPhysical(rect.top), end: top + toPhysical(rect.bottom) },
+      );
+    });
+    observer.observe(dockElement);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  });
 
   const settings = $derived(settingsState.value as any);
   const isHorizontal = $derived(settings?.position === "Top" || settings?.position === "Bottom");
@@ -87,14 +110,17 @@
 </script>
 
 <div
+  bind:this={dockElement}
   role="toolbar"
   tabindex="0"
   data-has-margin={!!settings?.margin}
   data-size={settings?.mode === SeelenWegMode.FullWidth ? "full-width" : "min-content"}
+  data-single-bar={settingsState.isSingleBar}
   class="taskbar {settingsState.position.toLowerCase()}"
   class:horizontal={isHorizontal}
   class:vertical={!isHorizontal}
-  class:hidden={dockShouldBeHidden.value}
+  class:hidden={dockShouldBeHidden.value && !settingsState.isHiddenByUser}
+  class:hidden-by-user={settingsState.isHiddenByUser}
   oncontextmenu={onContextMenu}
 >
   <BackgroundByLayers />
@@ -106,12 +132,16 @@
       onDragEnd={handleDragEnd}
     >
       <div class="weg-items">
-        {#if isEmpty}
+        {#if isEmpty && !settingsState.isSingleBar}
           <span class="weg-empty-state-label">{$t("weg.empty")}</span>
         {:else}
           <DockItemsGroup id="left" items={visibleGroupedItems.left} {itemIndexById} />
           <DockItemsGroup id="center" items={visibleGroupedItems.center} {itemIndexById} />
-          <DockItemsGroup id="right" items={visibleGroupedItems.right} {itemIndexById} />
+          <DockItemsGroup id="right" items={visibleGroupedItems.right} {itemIndexById}>
+            {#if settingsState.isSingleBar}
+              <StatusItems />
+            {/if}
+          </DockItemsGroup>
         {/if}
       </div>
 
@@ -125,4 +155,16 @@
       </DragOverlay>
     </DragDropProvider>
   </div>
+  {#if settingsState.isSingleBar}
+    <button
+      class="ft-corner-button"
+      title={$t("show_desktop.label")}
+      onclick={() => invoke(SeelenCommand.ShowDesktop)}
+    >
+    </button>
+  {/if}
 </div>
+
+{#if dockHandle.isVisible}
+  <DockHandle />
+{/if}

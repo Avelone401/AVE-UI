@@ -1,0 +1,169 @@
+@use "../../theme-kit/classic";
+
+/*
+ * A desktop of the nineties that belongs to Kasane Teto: platinum gray windows over purple robots.
+ *
+ * Crimson has one meaning, it marks what is on or selected. What is under the mouse is purple and
+ * the errors are brown, so they are never taken for a selection.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #c9c9cd;
+  --ave-surface: #dbdbdb;
+  --ave-chrome: #dbdbdb;
+  --ave-elevated: #e4e4e4;
+  --ave-border: #8f8f96;
+  --ave-border-strong: #27292a;
+  --ave-scrollbar: #8f8f96;
+
+  --ave-text: #111113;
+  --ave-text-secondary: #36363c;
+  --ave-text-muted: #505057;
+
+  --ave-accent: #ba3b52;
+  --ave-accent-hover: #a02f45;
+  --ave-accent-text: #8a1c34;
+  --ave-on-accent: #ffffff;
+  // the other tones of the crimson, all of them change when the user chooses another accent color
+  --ave-accent-light: #dc8496;
+  --ave-accent-soft: #d28198;
+  --ave-accent-dim: #b8718a;
+  --ave-accent-shade: #7d1f33;
+  --ave-accent-deep: #560916;
+
+  --ave-hover: #cdcde2;
+  --ave-pressed: #c1c1d6;
+  --ave-selected: #cfcfd3;
+  --ave-input: #fdfdfd;
+
+  --ave-success: #1d5a31;
+  --ave-warning: #6b4e00;
+  --ave-danger: #823600;
+  --ave-danger-tint: #f5dcc4;
+
+  --ave-light: #ffffff;
+  --ave-light-soft: #f0f0f0;
+  --ave-dark: #27292a;
+  --ave-dark-soft: #8f8f96;
+
+  // a dark line around the window and the light inside of it
+  --ave-edge-raised: inset 0 0 0 1px #27292a, inset 2px 2px 0 #ffffff, inset -2px -2px 0 #8f8f96;
+  --ave-edge-sunken: inset 1px 1px 0 #8f8f96, inset -1px -1px 0 #ffffff, inset 0 0 0 2px #27292a;
+  --ave-edge-thin: inset 0 0 0 1px #27292a, inset 2px 2px 0 #ffffff;
+  --ave-edge-well: inset 1px 1px 0 #8f8f96, inset -1px -1px 0 #ffffff;
+  --ave-dither: linear-gradient(#c9c9cd, #c9c9cd);
+
+  --ave-caption: repeating-linear-gradient(#ffffff 0 1px, #9a9aa1 1px 2px);
+  --ave-caption-text: #111113;
+  --ave-caption-label: #dbdbdb;
+  --ave-caption-idle: #dbdbdb;
+  --ave-caption-idle-text: #505057;
+
+  --ave-select: #60609e;
+  --ave-on-select: #ffffff;
+  --ave-tooltip: #ffffff;
+  --ave-tooltip-text: #111113;
+
+  // the drill of her hair
+  --ave-slider-fill: repeating-linear-gradient(
+    110deg,
+    var(--ave-accent) 0 6px,
+    var(--ave-accent-deep) 6px 7px,
+    var(--ave-accent-soft) 7px 12px,
+    var(--ave-accent-deep) 12px 13px
+  );
+  --ave-slider-fill-vertical: repeating-linear-gradient(
+    20deg,
+    var(--ave-accent) 0 6px,
+    var(--ave-accent-deep) 6px 7px,
+    var(--ave-accent-soft) 7px 12px,
+    var(--ave-accent-deep) 12px 13px
+  );
+
+  --ave-font: Verdana, Geneva, sans-serif;
+  --ave-label-size: 0.7rem;
+  --ave-bar-text: 0.75;
+
+  // the robots end above the name
+  --ave-banner:
+    var(--theme-asset--face-svg) center bottom 6px / 32px no-repeat,
+    linear-gradient(to top, #60609e 200px, transparent 260px),
+    var(--theme-asset--robots-svg) center;
+  --ave-banner-color: #ffffff;
+  --ave-banner-text: "TetOS 4.1";
+  --ave-banner-width: 44px;
+  --ave-banner-font: 400 2rem / 1 Garamond, "Baskerville Old Face", "Palatino Linotype", Georgia, serif;
+  --ave-banner-space: 48px;
+
+  --ave-art-position: right bottom;
+
+  --radius-m: 0 !important;
+  --radius-l: 0 !important;
+}
+
+// the same edges in the tones of the crimson
+button[data-skin="solid"],
+.radio-button[data-skin="solid"] {
+  --ave-edge-raised:
+    inset 0 0 0 1px #27292a,
+    inset 2px 2px 0 var(--ave-accent-light),
+    inset -2px -2px 0 var(--ave-accent-shade);
+  --ave-edge-sunken:
+    inset 0 0 0 1px #27292a,
+    inset 2px 2px 0 var(--ave-accent-shade),
+    inset -2px -2px 0 var(--ave-accent-light);
+}
+
+/* ============== Dock ============== */
+
+.weg-item-overlay {
+  &::before {
+    display: none;
+  }
+
+  &:hover .weg-item {
+    filter: brightness(0.85);
+  }
+
+  // the point of a drill under every running app, crimson for the one in use
+  .weg-item-open-sign {
+    display: block;
+    width: 11px !important;
+    height: 6px !important;
+    border-radius: 0;
+    background: repeating-linear-gradient(-14deg, var(--ave-accent-dim) 0 2px, #27292a 2px 3px);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+
+    &.weg-item-open-sign-focused,
+    &.weg-item-open-sign-attention {
+      background: repeating-linear-gradient(-14deg, var(--ave-accent) 0 2px, #27292a 2px 3px);
+    }
+  }
+
+  [data-plugin-id="@default/weg-start-menu"] {
+    background: var(--theme-asset--face-svg) center / contain no-repeat;
+
+    .weg-item-icon {
+      visibility: hidden;
+    }
+  }
+}
+
+/* ============== Start menu ============== */
+
+.apps-menu .apps-menu-footer {
+  &::after {
+    content: "Welcome to Kasane Territory";
+    order: 1;
+    color: var(--ave-text-secondary);
+    font: 300 0.9rem / 1 Bahnschrift, var(--ave-font);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .apps-menu-footer-right {
+    order: 2;
+  }
+}

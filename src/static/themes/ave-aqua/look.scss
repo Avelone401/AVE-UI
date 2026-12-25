@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The jelly blue of the first Mac OS X, on white.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #dce4ef;
+  --ave-surface: #f3f5fa;
+  --ave-chrome: #e6ecf4;
+  --ave-elevated: #fafbfd;
+  --ave-border: #a7b9d2;
+  --ave-border-strong: #5a79a5;
+  --ave-scrollbar: #7e99be;
+
+  --ave-text: #12233a;
+  --ave-text-secondary: #1f385b;
+  --ave-text-muted: #2f4665;
+
+  --ave-accent: #2a6cc8;
+  --ave-accent-fill: linear-gradient(180deg, #2c72d3, #2a6cc8 50%, #1a4fa2 51%, #2c72d3);
+  --ave-accent-hover: #1a4fa2;
+  --ave-accent-text: #21549b;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #3f9cf0;
+
+  --ave-hover: #d8e1ee;
+  --ave-pressed: #bfcee3;
+  --ave-selected: #e6ecf4;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #eaeff6 48%, #dce4ef 52%, #f1f4f9);
+  --ave-button: linear-gradient(180deg, #ffffff, #e6ecf4 50%, #d4deec 51%, #edf1f7);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

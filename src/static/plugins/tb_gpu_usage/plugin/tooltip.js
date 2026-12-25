@@ -16,6 +16,6 @@ return gpus
     const memory = gpu.dedicatedMemoryTotal > 0
       ? format(gpu.dedicatedMemoryUsed) + " / " + format(gpu.dedicatedMemoryTotal)
       : format(gpu.sharedMemoryUsed) + " / " + format(gpu.sharedMemoryTotal);
-    return gpu.name + " -> " + gpu.usage.toFixed(0) + "% | " + memory;
+    return gpu.name + " -> " + formatPercent(gpu.usage) + " | " + memory;
   })
   .join("\n");

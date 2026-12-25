@@ -84,3 +84,10 @@ export function setToolbarDelayToHide(delayToHide: number) {
 export function setToolbarShowOnShellFocus(showOnShellFocus: boolean) {
   patchToolbarConfig({ showOnShellFocus });
 }
+
+/**
+ * Sets whether the thin toolbar is drawn natively in Rust (Direct2D)
+ */
+export function setToolbarNative(native: boolean) {
+  patchToolbarConfig({ native });
+}

@@ -70,6 +70,12 @@
       state.nightLightEnabled = enabled;
     });
   }
+
+  async function toggleGameMode() {
+    const enabled = !state.gameMode;
+    await invoke(SeelenCommand.StateSetGameMode, { enabled });
+    state.gameMode = enabled;
+  }
 </script>
 
 <div class="radio-buttons-container">
@@ -127,5 +133,15 @@
   >
     <Icon iconName="IoEye" />
     <span class="radio-button-label">{$t("eye_care")}</span>
+  </button>
+
+  <button
+    class="radio-button"
+    data-skin={state.gameMode ? "solid" : "default"}
+    onclick={toggleGameMode}
+    title={`${$t("game_mode")} - ${state.gameMode ? $t("enabled") : $t("disabled")}`}
+  >
+    <Icon iconName="IoGameControllerOutline" />
+    <span class="radio-button-label">{$t("game_mode")}</span>
   </button>
 </div>

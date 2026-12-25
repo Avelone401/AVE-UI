@@ -2,10 +2,12 @@ use slu_utils::windows::WindowsString;
 use std::{
     io::BufRead,
     path::{Path, PathBuf},
+    sync::{Arc, LazyLock},
 };
 
 use image::RgbaImage;
-use seelen_core::resource::Icon;
+use seelen_core::{resource::Icon, system_state::StartMenuItem};
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, UpdateKind};
 use windows::Win32::{
     Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
     UI::{
@@ -21,16 +23,20 @@ use windows::Win32::{
 use windows_core::Owned;
 
 use crate::{
-    error::Result,
-    resources::RESOURCES,
+    error::{Result, ResultLogExt},
+    resources::{RESOURCES, system_icon_pack::FILE_ICON},
     system_modules::start::StartMenuManager,
     utils::{constants::SEELEN_COMMON, date_based_hex_id},
     windows_api::{
-        WindowsApi, icon::convert_hicon_to_rgba_image, msix::MsixAppsManager, types::AppUserModelId,
+        WindowsApi,
+        aumid_registry::{RegisteredAumid, program_of_tray_icon},
+        icon::convert_hicon_to_rgba_image,
+        msix::MsixAppsManager,
+        types::AppUserModelId,
     },
 };
 
-use super::{crop_transparent_borders, is_aproximately_a_square, save_as_webp};
+use super::{crop_transparent_borders, is_aproximately_a_square, is_glyph_image, save_as_webp};
 
 /// Failures of these apps can be fixed by a start menu refresh (their shortcut was not found yet).
 pub fn depends_on_start_menu(app_id: &str) -> bool {
@@ -184,6 +190,13 @@ fn extract_from_module_with_index(key: &Path, path: &Path, index: i32) -> Result
     Ok(())
 }
 
+/// If the shortcuts to a file can use the icon of the file itself. For the others (folders, parts of
+/// the system, files without a type...) the shell gives the right one for the shortcut.
+fn has_icon_to_share(target: &Path) -> bool {
+    let extension = target.extension().map(|ext| ext.to_ascii_lowercase());
+    extension.is_some_and(|ext| ext != "ico" && ext != "lnk") && !target.is_dir()
+}
+
 /// returns the path of the icon extracted from the executable or copied if is an UWP app.
 ///
 /// If the icon already exists, it returns the path instead overriding, this is needed for allow user custom icons.
@@ -256,18 +269,36 @@ pub fn extract_from_file(origin: &Path) -> Result<()> {
 
         if !has_custom_icon {
             let (target, ..) = WindowsApi::resolve_lnk_target(origin)?;
-            extract_from_file(&target)?;
-            RESOURCES.add_system_icon_redirect(umid, origin, &target);
-            return Ok(());
+            if has_icon_to_share(&target) {
+                match extract_from_file(&target) {
+                    // e.g. the websites without an icon have the one of their type
+                    Err(err) if !RESOURCES.has_shared_file_icon(&target) => return Err(err),
+                    _ => RESOURCES.add_system_icon_redirect(umid, origin, &target),
+                }
+                return Ok(());
+            }
         }
     }
 
     // consent.exe has no icon, the native taskbar shows the UAC shield for its prompts (#1980)
     let icon = if is_exe_file && file_name.eq_ignore_ascii_case("consent.exe") {
-        get_stock_icon(SIID_SHIELD)?
+        get_stock_icon(SIID_SHIELD)
     } else {
         // try get the icon directly from the file
-        get_shell_icon(origin)?
+        get_shell_icon(origin)
+    };
+    let icon = match icon {
+        Err(_) if !is_exe_file && !is_lnk_file => {
+            RESOURCES.add_system_file_icon(
+                &origin_ext,
+                Icon {
+                    base: Some(FILE_ICON.to_owned()),
+                    ..Default::default()
+                },
+            );
+            return Ok(());
+        }
+        icon => icon?,
     };
     gen_icon.is_aproximately_square = is_aproximately_a_square(&icon);
 
@@ -302,7 +333,8 @@ pub fn extract_from_app_id(app_id: &str) -> Result<()> {
             let msix_manager = MsixAppsManager::instance();
             let path = msix_manager.get_app_path(app_umid)?;
             {
-                if RESOURCES.has_app_icon(Some(aumid.as_str()), path.as_deref()) {
+                // the apps of a package can share the program, each one of them has its own icon
+                if RESOURCES.has_app_icon(Some(aumid.as_str()), None) {
                     return Ok(());
                 }
             }
@@ -351,19 +383,295 @@ pub fn extract_from_app_id(app_id: &str) -> Result<()> {
             Ok(())
         }
         AppUserModelId::PropertyStore(app_umid) => {
-            let start = StartMenuManager::instance();
-            let lnk = start
-                .get_by_file_umid(app_umid)
-                .ok_or(format!("No shortcut found for umid {app_umid}"))?;
-
-            {
-                if RESOURCES.has_app_icon(Some(aumid.as_str()), Some(&lnk.path)) {
-                    return Ok(());
-                }
+            if RESOURCES.has_app_icon(Some(app_umid), None) {
+                return Ok(());
             }
-
-            extract_from_file(&lnk.path)?;
-            Ok(())
+            icon_sources(app_umid)
+                .any(|source| source.share_with(app_umid).ok_logged().is_some())
+                .then_some(())
+                .ok_or(format!("No icon found for umid {app_umid}").into())
         }
+    }
+}
+
+const SYSTEM_SETTINGS_UMID: &str =
+    "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+
+/// Where the icon of an app id that isn't of a packaged app can be taken from.
+#[derive(Debug, PartialEq, Eq)]
+enum IconSource {
+    /// Program or shortcut.
+    File(PathBuf),
+    /// Packaged app, by its umid.
+    App(String),
+    /// Picture that the program registered for its notifications.
+    Picture(PathBuf),
+}
+
+/// The places where the icon can be, the best one goes first. They are only searched while
+/// the previous ones fail.
+fn icon_sources(umid: &str) -> impl Iterator<Item = IconSource> {
+    let start = StartMenuManager::instance();
+    let registered = LazyLock::new(move || RegisteredAumid::open(umid));
+
+    (0..)
+        .map_while(move |step| {
+            Some(match step {
+                0 => start.get_by_file_umid(umid).map(IconSource::from),
+                1 => program_from_path_id(umid).map(IconSource::File),
+                2 => running_program(umid).map(IconSource::File),
+                // extra ids of a packaged app, as the ones that Phone Link has for each phone app
+                3 => umid
+                    .split_once('!')
+                    .and_then(|(family, _)| start.get_by_package_family(family))
+                    .map(IconSource::from),
+                4 => (registered.as_ref())
+                    .and_then(|registered| registered.display_name())
+                    .and_then(|name| start.get_by_display_name(&name))
+                    .map(IconSource::from),
+                5 => (registered.as_ref())
+                    .and_then(|registered| registered.icon())
+                    .map(IconSource::Picture),
+                // the shell deletes the picture of a tray icon together with the icon
+                6 => program_of_tray_icon(umid).map(IconSource::File),
+                // the parts of Windows without an icon are managed on its settings
+                7 => umid
+                    .starts_with("Windows.")
+                    .then(|| IconSource::App(SYSTEM_SETTINGS_UMID.to_owned())),
+                _ => return None,
+            })
+        })
+        .flatten()
+}
+
+impl From<Arc<StartMenuItem>> for IconSource {
+    fn from(item: Arc<StartMenuItem>) -> Self {
+        match &item.umid {
+            Some(umid) if item.path.as_os_str().is_empty() => IconSource::App(umid.clone()),
+            _ => IconSource::File(item.path.clone()),
+        }
+    }
+}
+
+impl IconSource {
+    fn share_with(&self, umid: &str) -> Result<()> {
+        let shared = match self {
+            IconSource::File(path) => {
+                extract_from_file(path)?;
+                RESOURCES.has_app_icon(Some(umid), None)
+                    || RESOURCES.add_system_icon_alias(umid, None, Some(path))
+            }
+            IconSource::App(app_umid) => {
+                // the ids that aren't of an installed app are looked for on other apps, that could
+                // send back here forever
+                if AppUserModelId::from(app_umid.clone()).is_property_store() {
+                    return Err(format!("{app_umid} is not installed").into());
+                }
+                extract_from_app_id(app_umid)?;
+                RESOURCES.add_system_icon_alias(umid, Some(app_umid), None)
+            }
+            IconSource::Picture(path) => {
+                let icon = save_picture(&read_picture(path)?)?;
+                RESOURCES.add_system_app_icon(Some(umid), None, icon);
+                true
+            }
+        };
+        shared
+            .then_some(())
+            .ok_or(format!("{self:?} has no icon for {umid}").into())
+    }
+}
+
+/// Some ids are the path of the program, with the known folders replaced by their guid.
+fn program_from_path_id(umid: &str) -> Option<PathBuf> {
+    let path = WindowsApi::resolve_guid_path(umid.replace('/', "\\")).ok()?;
+    (path.is_absolute() && path.is_file()).then_some(path)
+}
+
+/// The programs that never set their id play media with the name of their file as id.
+fn running_program(umid: &str) -> Option<PathBuf> {
+    if !umid.to_lowercase().ends_with(".exe") {
+        return None;
+    }
+    let mut system = sysinfo::System::new();
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_exe(UpdateKind::Always),
+    );
+    system
+        .processes()
+        .values()
+        .filter_map(|process| process.exe())
+        .find(|exe| {
+            exe.file_name()
+                .is_some_and(|name| name.eq_ignore_ascii_case(umid))
+        })
+        .map(Path::to_path_buf)
+}
+
+/// The files of the other types are shown by the shell with the icon of their type.
+fn has_icon_of_its_own(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("exe") || ext.eq_ignore_ascii_case("ico"))
+}
+
+/// An image, or a file with icons that can be followed by `,index`.
+fn read_picture(location: &Path) -> Result<RgbaImage> {
+    let picture = match parse_path_with_icon_index(location) {
+        // the first icon is the one of the file itself, the shell has it on a bigger size
+        Some((path, 0)) if has_icon_of_its_own(&path) => get_shell_icon(&path)?,
+        Some((path, index)) => extract_icon_from_module(&path, index)?,
+        None => match image::ImageReader::open(location)?
+            .with_guessed_format()?
+            .decode()
+        {
+            Ok(picture) => picture.to_rgba8(),
+            Err(_) => get_shell_icon(location)?,
+        },
+    };
+    Ok(crop_transparent_borders(&picture))
+}
+
+/// Saves a picture on the pack. The black or white glyphs are saved on both colors, as they would
+/// disappear over the surfaces of the opposite theme.
+fn save_picture(picture: &RgbaImage) -> Result<Icon> {
+    let name = date_based_hex_id();
+    let save = |picture: &RgbaImage, suffix: &str| -> Result<Option<String>> {
+        let file = format!("{name}{suffix}.webp");
+        save_as_webp(picture, &SEELEN_COMMON.system_icon_pack_path().join(&file))?;
+        Ok(Some(file))
+    };
+
+    if is_gray_glyph(picture) {
+        return Ok(Icon {
+            light: save(&painted(picture, 0), "_light")?,
+            dark: save(&painted(picture, 255), "_dark")?,
+            ..Default::default()
+        });
+    }
+    Ok(Icon {
+        base: save(picture, "")?,
+        is_aproximately_square: is_aproximately_a_square(picture),
+        ..Default::default()
+    })
+}
+
+fn is_gray_glyph(picture: &RgbaImage) -> bool {
+    let is_gray = |pixel: &image::Rgba<u8>| pixel[0] == pixel[1] && pixel[1] == pixel[2];
+    is_glyph_image(picture)
+        && picture
+            .pixels()
+            .find(|pixel| pixel[3] > 0)
+            .is_some_and(is_gray)
+        // a full square is a picture, not a shape
+        && picture.pixels().any(|pixel| pixel[3] == 0)
+}
+
+fn painted(glyph: &RgbaImage, gray: u8) -> RgbaImage {
+    let mut glyph = glyph.clone();
+    for pixel in glyph.pixels_mut() {
+        pixel.0 = [gray, gray, gray, pixel[3]];
+    }
+    glyph
+}
+
+#[cfg(test)]
+mod tests {
+    use image::Rgba;
+
+    use super::*;
+
+    fn picture(pixels: &[[u8; 4]]) -> RgbaImage {
+        RgbaImage::from_fn(pixels.len() as u32, 1, |x, _| Rgba(pixels[x as usize]))
+    }
+
+    #[test]
+    fn only_the_shapes_without_color_are_repainted() {
+        assert!(is_gray_glyph(&picture(&[
+            [255, 255, 255, 255],
+            [255, 255, 255, 90],
+            [0; 4]
+        ])));
+        assert!(is_gray_glyph(&picture(&[[0, 0, 0, 255], [0; 4]])));
+
+        assert!(
+            !is_gray_glyph(&picture(&[[200, 0, 0, 255], [0; 4]])),
+            "one color"
+        );
+        assert!(!is_gray_glyph(&picture(&[
+            [255, 255, 255, 255],
+            [0, 120, 215, 255],
+            [0; 4]
+        ])));
+        assert!(
+            !is_gray_glyph(&picture(&[[255, 255, 255, 255]])),
+            "full square"
+        );
+    }
+
+    #[test]
+    fn a_repainted_shape_keeps_its_transparency() {
+        let white = picture(&[[255, 255, 255, 255], [255, 255, 255, 90], [0; 4]]);
+        assert_eq!(
+            painted(&white, 0),
+            picture(&[[0, 0, 0, 255], [0, 0, 0, 90], [0; 4]])
+        );
+    }
+
+    #[test]
+    fn a_shortcut_uses_the_icon_of_its_target_only_if_it_has_one() {
+        assert!(has_icon_to_share(Path::new(r"C:\Apps\app.exe")));
+        assert!(has_icon_to_share(Path::new(r"C:\Notes\notes.txt")));
+        assert!(has_icon_to_share(Path::new(r"C:\Links\site.url")));
+
+        assert!(!has_icon_to_share(Path::new(r"C:\Windows")), "folder");
+        assert!(!has_icon_to_share(Path::new(r"C:\Apps\App.ICO")));
+        assert!(!has_icon_to_share(Path::new(r"C:\Apps\other.lnk")));
+        assert!(!has_icon_to_share(Path::new(r"C:\Apps\LICENSE")));
+        assert!(!has_icon_to_share(Path::new("")), "part of the system");
+    }
+
+    /// The shell has the same picture for all the libraries, whatever icons they have inside.
+    #[test]
+    fn the_first_icon_of_a_library_is_the_one_inside() {
+        let library = Path::new(&std::env::var("SystemRoot").unwrap())
+            .join("System32")
+            .join("imageres.dll");
+        let first = PathBuf::from(format!("{},0", library.display()));
+        assert_eq!(
+            read_picture(&first).unwrap(),
+            crop_transparent_borders(&extract_icon_from_module(&library, 0).unwrap())
+        );
+    }
+
+    #[test]
+    fn an_app_is_taken_by_its_shortcut_or_by_its_umid() {
+        let mut item = StartMenuItem {
+            path: PathBuf::from(r"C:\Start Menu\App.lnk"),
+            umid: Some("App".to_owned()),
+            toast_activator: None,
+            target: None,
+            display_name: "App".to_owned(),
+        };
+        assert_eq!(
+            IconSource::from(Arc::new(item.clone())),
+            IconSource::File(item.path.clone())
+        );
+        item.path = PathBuf::new();
+        assert_eq!(
+            IconSource::from(Arc::new(item)),
+            IconSource::App("App".to_owned())
+        );
+    }
+
+    /// The icon of an unknown id is looked for on other apps, that could send back to the same id.
+    #[test]
+    fn an_app_that_is_not_installed_is_not_looked_for_again() {
+        let missing = "Missing.App_8wekyb3d8bbwe!App";
+        let error = IconSource::App(missing.to_owned())
+            .share_with(missing)
+            .unwrap_err();
+        assert!(error.to_string().contains("not installed"), "{error}");
     }
 }

@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * Calm and wide: still water and a soft teal.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #dcefef;
+  --ave-surface: #f3f9f9;
+  --ave-chrome: #e7f4f3;
+  --ave-elevated: #fafdfd;
+  --ave-border: #a8d1d0;
+  --ave-border-strong: #5ca3a1;
+  --ave-scrollbar: #80bcbb;
+
+  --ave-text: #133938;
+  --ave-text-secondary: #215958;
+  --ave-text-muted: #316362;
+
+  --ave-accent: #1c7674;
+  --ave-accent-fill: linear-gradient(180deg, #1e807e, #1c7674 50%, #125856 51%, #1e807e);
+  --ave-accent-hover: #125856;
+  --ave-accent-text: #145654;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #3fb5ae;
+
+  --ave-hover: #d9eded;
+  --ave-pressed: #c0e2e1;
+  --ave-selected: #e7f4f3;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #eaf5f5 48%, #dcefef 52%, #f1f9f8);
+  --ave-button: linear-gradient(180deg, #ffffff, #e7f4f3 50%, #d5eceb 51%, #eef7f7);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

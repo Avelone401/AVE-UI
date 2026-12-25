@@ -2,7 +2,7 @@
 
 import esbuild from "esbuild";
 import CssModulesPlugin from "esbuild-css-modules-plugin";
-import { createCopyPublicPlugin, createLoggerPlugin } from "../plugins/index.ts";
+import { createBrandPlugin, createCopyPublicPlugin, createLoggerPlugin } from "../plugins/index.ts";
 import type { BuildArgs } from "../types.ts";
 import path from "path";
 import { DIST_DIR, NODE_MODULES_DIR, UI_DIR } from "../config.ts";
@@ -41,6 +41,7 @@ export function createReactBuildConfig(
         pattern: "do-not-use-on-themes-[local]-[hash]",
         targets: {}, // this disables the transpilation of features.
       }),
+      createBrandPlugin(),
       createCopyPublicPlugin(appFolders),
       {
         // bare `react` goes to a shim that fills the React 19 gaps of preact/compat.

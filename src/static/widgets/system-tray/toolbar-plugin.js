@@ -44,7 +44,7 @@ const items = trayIcons
   });
 
 const OverflowButton = Button({
-  tooltip: "System Tray",
+  tooltip: t("placeholder.system_tray"),
   content: Icon({ name: "IoIosArrowDropdown" }),
   onClick: `trigger("@seelen/system-tray");`,
 });

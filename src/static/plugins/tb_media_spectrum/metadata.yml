@@ -1,0 +1,11 @@
+id: "@default/media-spectrum"
+metadata:
+  displayName: !extend i18n/display_name.yml
+icon: PiEqualizerBold
+target: "@seelen/fancy-toolbar"
+plugin:
+  scopes:
+    - Media
+  tooltip: !include plugin/tooltip.js
+  template: "return isPlaying ? Spectrum() : null"
+  onClick: trigger("@seelen/media-popup")

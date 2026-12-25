@@ -1,7 +1,7 @@
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { ResourceText } from "libs/ui/react/components/ResourceText/index.tsx";
 import { Button, Flex, Modal } from "antd";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useTranslation } from "react-i18next";
 
 import { compressUuid, ResourceIcon } from "./ResourceCard.tsx";
@@ -13,6 +13,8 @@ export function ResourceUpdatesModal() {
   const { t } = useTranslation();
 
   const updates = resourcesWithUpdate.value;
+  // each check shows its result, even if the previous one was dismissed
+  useEffect(() => setDismissed(false), [updates]);
   const open = !dismissed && updates.length > 0;
 
   return (

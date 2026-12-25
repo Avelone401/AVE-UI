@@ -1,4 +1,5 @@
 import { type IconPack, type IconPackId, ResourceKind } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { Switch } from "antd";
 import { Reorder } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -68,11 +69,7 @@ export function IconPacksView() {
   });
 
   const allFiltered = search
-    ? localized.filter((pack) =>
-      resolveDisplayName(pack.metadata.displayName, i18n.language)
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    )
+    ? localized.filter((pack) => matchesSearch(resolveDisplayName(pack.metadata.displayName, i18n.language), search))
     : localized;
 
   let basePack: IconPack | undefined;

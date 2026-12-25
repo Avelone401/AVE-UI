@@ -27,6 +27,8 @@ export async function parseArgs(): Promise<BuildArgs> {
 export const DEV_SERVER_PORT = 3579;
 export const DIST_DIR = "./dist";
 export const ICONS_DIR = "./dist/icons";
+/** Embedded in the app, see `src/background/ui_icons.rs`. */
+export const ICONS_PACK = "./src/gen/icons.pack";
 export const UI_DIR = "src/ui";
 export const SHARED_DIR = "shared";
 export const NODE_MODULES_DIR = "./node_modules";

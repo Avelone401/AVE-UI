@@ -2,6 +2,7 @@
   import { invoke, SeelenCommand, Widget } from "@seelen-ui/lib";
   import type { Rect as PreviewRect } from "@seelen-ui/lib/types";
   import { Icon } from "libs/ui/svelte/components/Icon/index.ts";
+  import { onFileStay } from "libs/ui/svelte/utils/fileDrag.ts";
   import { onMount } from "svelte";
   import { t } from "./i18n/index.ts";
   import { previewState } from "./state.svelte.ts";
@@ -111,6 +112,11 @@
     widget.hide();
   }
 
+  function onFileStayOnPreview(hwnd: string): void {
+    invoke(SeelenCommand.WegRaiseWindow, { id: hwnd });
+    widget.hide();
+  }
+
   function onClosePreview(e: MouseEvent, hwnd: string): void {
     e.stopPropagation();
     invoke(SeelenCommand.WegCloseApp, { id: hwnd });
@@ -181,7 +187,7 @@
   <div bind:this={list} class="weg-item-preview-list" onscroll={invalidate}>
     {#each previewState.currentInteractables as win (win.id)}
       {@const preview = previewState.previews.value[win.id]}
-      <div class="weg-item-preview">
+      <div class="weg-item-preview" {@attach onFileStay(() => onFileStayOnPreview(win.id))}>
         <div class="weg-item-preview-topbar">
           <div class="weg-item-preview-title">{win.title}</div>
           <button

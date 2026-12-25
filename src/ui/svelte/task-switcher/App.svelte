@@ -48,7 +48,7 @@
       style:transform={`scale(${box.scale})`}
       style:transform-origin="left top"
     >
-      <div class="task-switcher">
+      <div class="task-switcher" data-compact={globalState.windows.length > 5}>
         {#each globalState.windows as window, index (window.id)}
           <TaskItem task={window} {index} />
         {/each}

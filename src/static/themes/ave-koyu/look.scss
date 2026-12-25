@@ -1,0 +1,120 @@
+@use "../../theme-kit/classic";
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #1c1c1c;
+  --ave-surface: #2f2f2f;
+  --ave-chrome: #2a2a2a;
+  --ave-elevated: #343434;
+  --ave-border: #484848;
+  --ave-border-strong: #5e5e5e;
+  --ave-scrollbar: #5e5e5e;
+
+  --ave-text: #ececec;
+  --ave-text-secondary: #c4c4c4;
+  --ave-text-muted: #ababab;
+
+  --ave-accent: #6e6e6e;
+  --ave-accent-hover: #646464;
+  --ave-accent-text: #d8d8d8;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #c8c8c8;
+  --ave-progress: #b0b0b0;
+
+  --ave-hover: #3d3d3d;
+  --ave-pressed: #262626;
+  --ave-selected: #3a3a3a;
+
+  --ave-success: #63b582;
+  --ave-warning: #cbb078;
+  --ave-danger: #ff8a7a;
+  --ave-danger-tint: #3d2422;
+  --ave-on-danger: #1c0a08;
+
+  --ave-light: #6a6a6a;
+  --ave-light-soft: #454545;
+  --ave-dark: #0c0c0c;
+  --ave-dark-soft: #1f1f1f;
+
+  --ave-caption: linear-gradient(90deg, #141414, #6e6e6e);
+  --ave-caption-text: #ffffff;
+  --ave-caption-idle: linear-gradient(90deg, #262626, #444444);
+  --ave-caption-idle-text: #bdbdbd;
+
+  --ave-select: var(--ave-accent);
+  --ave-on-select: var(--ave-on-accent);
+  --ave-tooltip: #1c1c1c;
+  --ave-tooltip-text: #ececec;
+
+  --ave-banner: linear-gradient(#6e6e6e, #141414);
+  --ave-banner-color: #ffffff;
+  --ave-banner-text: "";
+}
+
+/* ============== Dock ============== */
+
+// The edges of the buttons are too close in tone to tell which apps are open, so there is a light
+// under them: a short one for the open apps and one as wide as the button for the one in use.
+.weg-item-overlay .weg-item-open-sign {
+  --sign-offset: calc(min(var(--ave-item-frame) + 3px, var(--config-padding, 0px) - 1px) * -1);
+
+  display: block;
+  border-radius: 0;
+  background-color: var(--ave-mark);
+
+  .horizontal & {
+    width: 40%;
+    height: 3px;
+  }
+
+  .vertical & {
+    width: 3px;
+    height: 40%;
+  }
+
+  .top & {
+    top: var(--sign-offset);
+    transform: translateX(-50%);
+  }
+
+  .bottom & {
+    bottom: var(--sign-offset);
+    transform: translateX(-50%);
+  }
+
+  .left & {
+    left: var(--sign-offset);
+    transform: translateY(-50%);
+  }
+
+  .right & {
+    right: var(--sign-offset);
+    transform: translateY(-50%);
+  }
+
+  &.weg-item-open-sign-focused {
+    background-color: var(--ave-on-accent);
+
+    .horizontal & {
+      width: calc(100% + var(--ave-item-frame) * 2);
+    }
+
+    .vertical & {
+      height: calc(100% + var(--ave-item-frame) * 2);
+    }
+  }
+}
+
+/* ============== Start menu ============== */
+
+// Each app stands on its own button, over a plain background.
+.apps-menu .apps-menu-body {
+  background-image: none;
+}
+
+.app:not(:hover, :focus-visible),
+.folder:not(:hover, :focus-visible) {
+  background-color: var(--ave-elevated);
+  box-shadow: var(--ave-edge-thin);
+}

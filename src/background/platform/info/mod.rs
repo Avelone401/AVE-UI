@@ -34,8 +34,8 @@ pub fn get_install_info() -> InstallInfo {
 /// recognized by a file it alone ships next to the executable (MSIX's `AppxManifest.xml`, NSIS's
 /// `uninstall.exe`); a portable build has neither.
 fn detect_bundle_type() -> BundleType {
-    // `was_installed_using_msix` (manifest next to the exe), not `is_running_as_appx`: the latter
-    // reports package *identity*, which elevated/service relaunches lose even on an MSIX install.
+    // Checks the manifest next to the exe, not the package *identity* of the process, which is
+    // lost by the elevated/service relaunches even on an MSIX install.
     if was_installed_using_msix() {
         BundleType::Msix
     } else if was_installed_using_nsis() {
@@ -61,11 +61,6 @@ fn detect_distribution_channel() -> DistributionChannel {
 /// the system.
 pub fn has_fixed_runtime() -> bool {
     imp::has_fixed_runtime()
-}
-
-/// Seelen UI is running inside an OS app package (Windows: APPX/MSIX).
-pub fn is_running_as_appx() -> bool {
-    imp::is_running_as_appx()
 }
 
 /// Seelen UI was installed through an OS app package (Windows: MSIX), even if this process was

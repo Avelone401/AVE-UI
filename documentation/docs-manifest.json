@@ -130,6 +130,28 @@
       "order": 4,
       "audience": ["dev"],
       "status": "published"
+    },
+    {
+      "id": "helper-programs",
+      "title": "Helper Programs",
+      "description": "Programs of other developers started from the menu of the bars: how the user adds them and how to add a known one.",
+      "file": "helper-programs.md",
+      "slug": "helper-programs",
+      "category": "reference",
+      "order": 1,
+      "audience": ["dev"],
+      "status": "published"
+    },
+    {
+      "id": "third-party",
+      "title": "Photos by Other People",
+      "description": "The public domain photos in the pictures of the AVE themes: who took them and where they come from.",
+      "file": "third-party.md",
+      "slug": "third-party",
+      "category": "reference",
+      "order": 2,
+      "audience": ["dev"],
+      "status": "published"
     }
   ]
 }

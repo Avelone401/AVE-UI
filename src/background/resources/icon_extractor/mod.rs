@@ -119,6 +119,19 @@ pub fn icon_from_file(path: &Path) -> Result<RgbaImage> {
     imp::get_shell_icon(path)
 }
 
+/// Checks if every visible pixel has the same color, so the shape only lives in the
+/// alpha channel (theme dependent glyphs drawn for the taskbar) and it can be used as mask.
+pub fn is_glyph_image(icon_image: &RgbaImage) -> bool {
+    let mut visible = icon_image
+        .pixels()
+        .filter(|p| p[3] > 0)
+        .map(|p| [p[0], p[1], p[2]]);
+    let Some(base) = visible.next() else {
+        return false;
+    };
+    visible.all(|rgb| rgb == base)
+}
+
 pub fn is_aproximately_a_square(rgba_image: &RgbaImage) -> bool {
     let (width, height) = rgba_image.dimensions();
 

@@ -1,10 +1,10 @@
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 import type {
-  Resource,
   ResourceId,
   ResourceKind,
   ResourceMetadata,
   ResourceText as IResourceText,
+  Theme,
   Wallpaper,
 } from "@seelen-ui/lib/types";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
@@ -13,11 +13,13 @@ import { cx } from "libs/ui/react/utils/styling.ts";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { Button, Flex, Input, Popconfirm, Tooltip } from "antd";
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { useTranslation } from "react-i18next";
 
 import { SettingsGroup, SettingsOption } from "../../components/SettingsBox/index.tsx";
+import { checkResourcesUpdates, resourcesWithUpdate } from "../../state/resources.ts";
 import { EnvConfig } from "../shared/config/infra.ts";
+import { compareTargetVersion } from "./domain.ts";
 import cs from "./infra.module.css";
 import type { IconName } from "libs/ui/icons.ts";
 import { $corruptedWallpapers } from "../shared/signals.ts";
@@ -36,54 +38,28 @@ interface ResourceCardProps {
 }
 
 export function ResourceCard({ resource, kind, actions, body }: ResourceCardProps) {
-  const [hasUpdate, setHasUpdate] = useState(false);
+  const isPublished = !!resource.metadata.remote;
+  const hasUpdate = resourcesWithUpdate.value.some((r) => r.id === resource.id);
   const isCorrupted = kind === "Wallpaper" && $corruptedWallpapers.value.has(resource.id);
 
   const { t } = useTranslation();
 
-  useEffect(() => {
-    async function checkUpdate() {
-      if (resource.id.startsWith("@")) {
-        return;
-      }
-
-      const res = await fetch(`https://product.seelen.io/resource/${resource.id}`);
-      const remoteResource: Resource = await res.json();
-      const lastUpdateRelease = new Date(remoteResource.updatedAt);
-      const writtenAt = new Date(resource.metadata.writtenAt);
-      setHasUpdate(lastUpdateRelease > writtenAt);
-    }
-
-    checkUpdate();
-  }, []);
-
-  const [major = 0, minor = 0, patch = 0] = EnvConfig.version.split(".").map(Number);
-  const [majorTarget = 0, minorTarget = 0, patchTarget = 0] = resource.metadata.appTargetVersion || [];
-
-  const targetIsOlder = !!resource.metadata.appTargetVersion &&
-    (majorTarget < major ||
-      (majorTarget === major && minorTarget < minor) ||
-      (majorTarget === major && minorTarget === minor && patchTarget < patch));
-
-  const targetIsNewer = !!resource.metadata.appTargetVersion &&
-    (majorTarget > major ||
-      (majorTarget === major && minorTarget > minor) ||
-      (majorTarget === major && minorTarget === minor && patchTarget > patch));
+  const target = compareTargetVersion(resource.metadata.appTargetVersion, EnvConfig.compatibleVersion);
 
   return (
     <div
       className={cx(cs.card, {
-        [cs.warn!]: targetIsOlder,
-        [cs.danger!]: targetIsNewer || isCorrupted,
+        [cs.warn!]: target === "older",
+        [cs.danger!]: target === "newer" || isCorrupted,
       })}
     >
       <ResourcePortrait resource={resource} kind={kind}>
-        {targetIsOlder && (
+        {target === "older" && (
           <Tooltip title={t("resources.outdated")}>
             <Icon iconName="IoWarning" className={cs.warning} />
           </Tooltip>
         )}
-        {targetIsNewer && (
+        {target === "newer" && (
           <Tooltip title={t("resources.app_outdated")}>
             <Icon iconName="IoWarning" className={cs.danger} />
           </Tooltip>
@@ -99,7 +75,7 @@ export function ResourceCard({ resource, kind, actions, body }: ResourceCardProp
         <ResourceText className={cs.title} text={resource.metadata.displayName} />
 
         <div className={cs.actionsTop}>
-          {!resource.id.startsWith("@") && !hasUpdate && (
+          {isPublished && !hasUpdate && (
             <Tooltip title={t("resources.see_on_website")}>
               <Button
                 type="link"
@@ -132,7 +108,7 @@ export function ResourceCard({ resource, kind, actions, body }: ResourceCardProp
       </div>
 
       <div className={cs.footer}>
-        {!resource.metadata.bundled && resource.metadata.path.includes("com.seelen.seelen-ui") && (
+        {!resource.metadata.bundled && resource.metadata.path.startsWith(EnvConfig.dataPath) && (
           <Tooltip title={t("resources.delete")} placement="left">
             <Popconfirm
               title={t("action.confirm")}
@@ -189,6 +165,12 @@ function ResourcePortraitInner({ resource, kind }: ResourcePortraitProps) {
         />
       );
     }
+  }
+
+  // the bundled themes carry their own picture, a published one would have it in `metadata.portrait`
+  const portrait = kind === "Theme" && (resource as Theme).assets["portrait.webp"];
+  if (portrait) {
+    return <img src={convertFileSrc(portrait)} loading="lazy" />;
   }
 
   if (resource.icon) {
@@ -254,8 +236,53 @@ export function ResourceListHeader({
           {discoverUrl}
         </Button>
       </SettingsOption>
+      <SettingsOption
+        label={t("resources.load_from_file")}
+        description={t("resources.load_from_file_description")}
+        action={
+          <Button type="default" onClick={() => invoke(SeelenCommand.RequestResourceInstall)}>
+            <Icon iconName="MdLibraryAdd" />
+          </Button>
+        }
+      />
+      <CheckUpdatesOption />
       {children}
     </SettingsGroup>
+  );
+}
+
+function CheckUpdatesOption() {
+  const [state, setState] = useState<"idle" | "checking" | "done" | "failed">("idle");
+  const { t } = useTranslation();
+
+  async function check() {
+    setState("checking");
+    try {
+      await checkResourcesUpdates();
+      setState("done");
+    } catch (error) {
+      console.error("Failed to check the updates of the resources", error);
+      setState("failed");
+    }
+  }
+
+  let result: string | undefined;
+  if (state === "failed") {
+    result = t("resources.check_updates_failed");
+  } else if (state === "done" && !resourcesWithUpdate.value.length) {
+    result = t("resources.up_to_date");
+  }
+
+  return (
+    <SettingsOption
+      label={t("resources.check_updates")}
+      description={result}
+      action={
+        <Button type="default" loading={state === "checking"} onClick={check}>
+          <Icon iconName="MdUpdate" />
+        </Button>
+      }
+    />
   );
 }
 

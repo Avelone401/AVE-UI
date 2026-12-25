@@ -1,0 +1,49 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The night of `ave-frutiger-2`.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #0a0e12;
+  --ave-surface: #131a20;
+  --ave-chrome: #0f151a;
+  --ave-elevated: #1a232b;
+  --ave-border: #334351;
+  --ave-border-strong: #61798e;
+  --ave-scrollbar: #4f6273;
+
+  --ave-text: #eef2f6;
+  --ave-text-secondary: #c8d4df;
+  --ave-text-muted: #a8b8c8;
+
+  --ave-accent: #1a6fbe;
+  --ave-accent-fill: linear-gradient(180deg, #1969b3, #1a6fbe 50%, #0b559e 51%, #1a6fbe);
+  --ave-accent-hover: #0b559e;
+  --ave-accent-text: #78b5ed;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #78b5ed;
+  --ave-progress: #6fd03a;
+
+  --ave-hover: #222e3a;
+  --ave-pressed: #0d1216;
+  --ave-selected: #1c3144;
+
+  --ave-success: #8fdc9c;
+  --ave-warning: #e6c679;
+  --ave-danger: #ffa08e;
+  --ave-danger-tint: #40221d;
+  --ave-on-danger: #2a0c06;
+
+  --ave-bar: linear-gradient(180deg, #283643, #1b242d 48%, #0f151a 52%, #171f26);
+  --ave-button: linear-gradient(180deg, #2f4050, #202c36 50%, #171f26 51%, #202c36);
+  --ave-input: #0a0e12;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-art-position: center;
+}

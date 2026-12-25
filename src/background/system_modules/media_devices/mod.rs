@@ -1,11 +1,18 @@
 mod application;
+pub mod cli;
 mod domain;
 
 use std::sync::Once;
 
-use seelen_core::{handlers::SeelenEvent, system_state::MediaDevice};
+use seelen_core::{handlers::SeelenEvent, state::SoundChannel, system_state::MediaDevice};
+use tauri::WebviewWindow;
 
-use crate::{app::emit_to_webviews, error::Result};
+use crate::{
+    app::emit_to_webviews,
+    error::Result,
+    state::FULL_STATE,
+    widgets::permissions::{WidgetPerm, request_widget_permission},
+};
 
 pub use self::{application::MediaDevicesManager, domain::MediaDevicesEvent};
 
@@ -20,6 +27,9 @@ fn get_manager() -> &'static MediaDevicesManager {
                 emit_to_webviews(SeelenEvent::MediaOutputs, &outputs);
             }
             MediaDevicesEvent::DefaultOutputChanged => {}
+            MediaDevicesEvent::PrimaryChannelUsed(channel) => {
+                emit_to_webviews(SeelenEvent::PrimarySoundChannelUsed, &channel);
+            }
         });
     });
     MediaDevicesManager::instance()
@@ -45,5 +55,20 @@ impl crate::tauri_handlers::Handlers {
         level: f32,
     ) -> Result<()> {
         get_manager().set_volume_level(&device_id, session_id.as_deref(), level)
+    }
+
+    /// `None` gives the volume keys back to Windows.
+    pub fn media_set_primary_channel(
+        webview: WebviewWindow,
+        channel: Option<SoundChannel>,
+    ) -> Result<()> {
+        request_widget_permission(&webview, WidgetPerm::ModifyConfiguration)?;
+        FULL_STATE.rcu(move |state| {
+            let mut state = state.cloned();
+            state.settings.primary_sound_channel = channel.clone();
+            state
+        });
+        // also registers the volume keys
+        FULL_STATE.load().write_settings()
     }
 }

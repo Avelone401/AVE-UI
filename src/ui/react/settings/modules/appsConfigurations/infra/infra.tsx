@@ -1,4 +1,5 @@
 import { type AppConfig, AppExtraFlag } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Input, Modal, Switch, Table, Tooltip } from "antd";
 import type { ColumnsType, ColumnType } from "antd/es/table";
@@ -150,10 +151,10 @@ export function AppsConfiguration() {
       setData(
         data.filter((app) => {
           return (
-            app.name.toLowerCase().includes(searched) ||
-            app.identifier.id.toLowerCase().includes(searched) ||
-            app.identifier.and.some((id) => id.id.toLowerCase().includes(searched)) ||
-            app.identifier.or.some((id) => id.id.toLowerCase().includes(searched))
+            matchesSearch(app.name, searched) ||
+            matchesSearch(app.identifier.id, searched) ||
+            app.identifier.and.some((id) => matchesSearch(id.id, searched)) ||
+            app.identifier.or.some((id) => matchesSearch(id.id, searched))
           );
         }),
       );
@@ -186,7 +187,7 @@ export function AppsConfiguration() {
 
   const onSearch = useCallback(
     debounce((e: ChangeEvent<HTMLInputElement>) => {
-      setSearched(e.currentTarget.value.toLowerCase());
+      setSearched(e.currentTarget.value);
     }, 200),
     [],
   );

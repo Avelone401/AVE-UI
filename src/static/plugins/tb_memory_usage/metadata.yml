@@ -6,4 +6,6 @@ target: "@seelen/fancy-toolbar"
 plugin:
   scopes:
     - Memory
+  tooltip: return t("placeholder.memory")
   template: !include plugin/template.js
+  onClick: invoke(SeelenCommand.FreeSystemMemory)

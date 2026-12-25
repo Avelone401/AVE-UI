@@ -1,7 +1,5 @@
 use std::path::PathBuf;
 
-use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageId;
-
 pub fn is_windows_10() -> bool {
     matches!(os_info::get().version(), os_info::Version::Semantic(_, _, x) if (&10240..&22000).contains(&x))
 }
@@ -26,16 +24,6 @@ pub fn get_fixed_runtime_path() -> Option<PathBuf> {
     } else {
         None
     }
-}
-
-pub fn is_running_as_appx() -> bool {
-    static CACHE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *CACHE.get_or_init(|| unsafe {
-        let mut len = 0u32;
-        let _ = GetCurrentPackageId(&mut len, None);
-        let mut buffer = vec![0u8; len as usize];
-        GetCurrentPackageId(&mut len, Some(buffer.as_mut_ptr())).is_ok()
-    })
 }
 
 pub fn was_installed_using_msix() -> bool {

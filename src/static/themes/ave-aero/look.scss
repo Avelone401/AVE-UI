@@ -1,0 +1,42 @@
+@use "../../theme-kit/ave";
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #dceaf6;
+  --ave-surface: #eef6fc;
+  --ave-chrome: #e3f0fa;
+  --ave-elevated: #f6fbff;
+  --ave-border: #9cc0d8;
+  --ave-border-strong: #6d9cbd;
+  --ave-scrollbar: #7fa8c4;
+
+  --ave-text: #123a5c;
+  --ave-text-secondary: #2a5f82;
+  --ave-text-muted: #42677f;
+
+  --ave-accent: #155a96;
+  --ave-accent-fill: linear-gradient(180deg, #3671a5, #21629b 50%, #135187 51%, #2c6ba1);
+  --ave-accent-hover: #124d81;
+  --ave-accent-text: #11517f;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #3fbf1f;
+
+  --ave-hover: #d6ebfa;
+  --ave-pressed: #bfdaee;
+  --ave-selected: #e0effb;
+
+  --ave-success: #1f6b0c;
+  --ave-warning: #7d5600;
+  --ave-danger: #b3261e;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #f8fcff, #e6f2fb 48%, #d6e9f7 52%, #e8f4fd);
+  --ave-button: linear-gradient(180deg, #fdfeff, #e2f0fb 50%, #cfe6f8 51%, #eaf6ff);
+  --ave-input: #ffffff;
+
+  --ave-shadow-s: 0 1px 2px rgb(18 58 92 / 25%), inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: 0 2px 9px rgb(18 58 92 / 40%), inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: 0 8px 24px rgb(18 58 92 / 40%), inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

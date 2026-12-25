@@ -9,6 +9,6 @@ plugin:
     - Notifications
   render: !include dock_plugin.js
   badge: "return count > 0 ? count : null"
-  tooltip: 'return "Notifications: " + count'
+  tooltip: 'return [t("modules.notifications"), ": ", count]'
   onClick: |-
     trigger("@seelen/notifications");

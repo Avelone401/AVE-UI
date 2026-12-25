@@ -2,6 +2,7 @@ use std::sync::LazyLock;
 
 use crate::{error::Result, platform};
 use owo_colors::OwoColorize;
+use slu_ipc::identity::SERVICE_NAME;
 
 pub struct SluServiceLogger {}
 
@@ -61,11 +62,11 @@ impl SluServiceLogger {
         let logs_folder = platform::local_data_dir()?.join("logs");
         std::fs::create_dir_all(&logs_folder)?;
 
-        let log_path = logs_folder.join("SLU Service.log");
+        let log_path = logs_folder.join(format!("{SERVICE_NAME}.log"));
         if log_path.exists() {
             let metadata = std::fs::metadata(&log_path)?;
             if metadata.len() > Self::MAX_LOG_SIZE {
-                let bak_path = logs_folder.join("SLU Service.log.bak");
+                let bak_path = logs_folder.join(format!("{SERVICE_NAME}.log.bak"));
                 std::fs::rename(&log_path, &bak_path)?;
             }
         }

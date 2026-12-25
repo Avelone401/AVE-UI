@@ -1,12 +1,25 @@
 import { Color, invoke, SeelenCommand } from "@seelen-ui/lib";
-import { ColorPicker } from "antd";
+import { ColorPicker, type ColorPickerProps, Select } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { settings } from "../../../state/mod.ts";
 import { uiColors } from "../../../state/system.ts";
+import { ACCENT_SOURCES, type AccentSource, accentSourceOf, withAccentSource } from "../domain.ts";
 
 import { SettingsGroup, SettingsOption } from "../../../components/SettingsBox/index.tsx";
 import cs from "./index.module.css";
 import { useComputed } from "@preact/signals";
+
+function setAccentSource(source: AccentSource) {
+  settings.value = withAccentSource(settings.value, source);
+}
+
+/** The color is of the whole system, the look of Windows changes with it. */
+const setAccentColor: ColorPickerProps["onChangeComplete"] = (picked) => {
+  const { r, g, b } = picked.toRgb();
+  invoke(SeelenCommand.SystemSetAccentColor, { color: { r, g, b, a: 255 } }).catch(console.error);
+  setAccentSource("custom");
+};
 
 export function Colors() {
   const colors = useComputed(() => ({
@@ -23,17 +36,31 @@ export function Colors() {
 
   return (
     <SettingsGroup>
-      <SettingsOption>
-        <b>{t("general.accent_color")}</b>
-        <div
-          onClickCapture={(e) => {
-            e.stopPropagation();
-            invoke(SeelenCommand.OpenFile, { path: "ms-settings:colors" }).catch(console.error);
-          }}
-        >
-          <ColorPicker value={colors.accent.toHexString()} disabledAlpha showText />
-        </div>
-      </SettingsOption>
+      <SettingsOption
+        label={<b>{t("general.theme_color")}</b>}
+        description={t("general.theme_color_description")}
+        action={
+          <Select
+            style={{ width: 200 }}
+            value={accentSourceOf(settings.value)}
+            onChange={setAccentSource}
+            options={ACCENT_SOURCES.map((source) => ({ value: source, label: t(`general.theme_color_${source}`) }))}
+          />
+        }
+      />
+
+      <SettingsOption
+        label={t("general.accent_color")}
+        action={
+          <ColorPicker
+            value={colors.accent.toHexString()}
+            onChangeComplete={setAccentColor}
+            disabledAlpha
+            disabledFormat
+            showText
+          />
+        }
+      />
 
       <div className={cs.palette}>
         <div style={{ backgroundColor: colors.accent_darkest.toHexString() }} />

@@ -24,7 +24,8 @@ use windows::{
             WindowsAndMessaging::{
                 HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, SET_WINDOW_POS_FLAGS,
                 SHOW_WINDOW_CMD, SW_FORCEMINIMIZE, SW_HIDE, SW_MAXIMIZE, SW_MINIMIZE, SW_NORMAL,
-                SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, WM_CLOSE, WS_EX_TOPMOST, WS_SIZEBOX,
+                SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOMOVE, SWP_NOSIZE,
+                WM_CLOSE, WS_EX_TOPMOST, WS_SIZEBOX,
             },
         },
     },
@@ -88,6 +89,17 @@ impl NativeWindow {
 
     pub fn process_id(&self) -> u32 {
         WindowsApi::window_thread_process_id(self.0).0
+    }
+
+    /// All the UWP apps share the process that frames their windows, theirs is the one of the
+    /// content of the frame.
+    pub fn app_process(&self) -> Result<Process> {
+        // the path of a program that was opened as administrator can be unreadable, a frame's isn't
+        if !self.is_frame().unwrap_or(false) {
+            return Ok(self.process());
+        }
+        let content = self.get_frame_creator()?.ok_or("the frame is empty")?;
+        Ok(content.process())
     }
 
     pub fn app_display_name(&self) -> Result<String> {
@@ -238,6 +250,26 @@ impl NativeWindow {
         }
     }
 
+    /// Rect that a minimized window will take once restored and then unmaximized, `None` if it
+    /// won't be maximized when restored.
+    pub fn rect_behind_maximized(&self) -> Result<Option<Rect>> {
+        let rect = slu_utils::windows::get_rect_behind_maximized(self.handle())?;
+        Ok(rect.map(from_win32_rect))
+    }
+
+    pub fn set_rect_behind_maximized(&self, rect: &Rect) -> Result<()> {
+        if self.is_manageable_from_unelevated() {
+            slu_utils::windows::set_rect_behind_maximized(self.handle(), to_win32_rect(rect))?;
+            Ok(())
+        } else {
+            // sync, as the window has to be restored after this
+            ServicePipe::request_sync(SvcAction::SetRectBehindMaximized {
+                window: self.handle(),
+                rect: rect.clone(),
+            })
+        }
+    }
+
     pub fn set_z_order(&self, order: ZOrder) -> Result<()> {
         let order = match order {
             ZOrder::TopMost => HWND_TOPMOST,
@@ -246,6 +278,21 @@ impl NativeWindow {
             ZOrder::Bottom => HWND_BOTTOM,
         };
         WindowsApi::set_z_order(self.0, order)
+    }
+
+    /// A window that becomes topmost goes over the focused one, what `HWND_TOP` only does with the
+    /// right to change the focus. It stays there when it stops being topmost.
+    pub fn raise(&self) -> Result<()> {
+        let orders: &[HWND] = match self.is_always_on_top() {
+            true => &[HWND_TOPMOST],
+            false => &[HWND_TOPMOST, HWND_NOTOPMOST],
+        };
+        for order in orders {
+            // async, to not wait for an app that doesn't respond
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_ASYNCWINDOWPOS;
+            WindowsApi::set_position(self.0, Some(*order), &RECT::default(), flags)?;
+        }
+        Ok(())
     }
 
     /// `SetWindowPos` inserts the window after (below) `other`.
@@ -297,16 +344,19 @@ impl NativeWindow {
             return Some(umid);
         }
 
+        let path = process.exe_path().ok()?;
+
+        // special manual case like there's no way to call GetCurrentProcessExplicitAppUserModelID without code injection
+        if path
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("discord.exe"))
+        {
+            return Some(AppUserModelId::PropertyStore(
+                "com.squirrel.Discord.Discord".to_string(),
+            ));
+        }
+
         if self.is_electron() {
-            let path = process.exe_path().ok()?;
-
-            // special manual case like there's no way to call GetCurrentProcessExplicitAppUserModelID without code injection
-            if path.file_name()?.to_string_lossy().to_lowercase() == "discord.exe" {
-                return Some(AppUserModelId::PropertyStore(
-                    "com.squirrel.Discord.Discord".to_string(),
-                ));
-            }
-
             let guard = StartMenuManager::instance();
             let item = guard.get_by_target(&path)?;
             Some(AppUserModelId::PropertyStore(item.umid.clone()?))

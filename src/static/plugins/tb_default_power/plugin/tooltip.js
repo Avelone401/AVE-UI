@@ -18,4 +18,4 @@ const batteriesText = batteries
   })
   .join("\n");
 
-return batteriesText + "\n\nPower mode: " + powerMode;
+return batteriesText + "\n\n" + t("power_mode.label", { 0: t("power_mode." + powerMode) });

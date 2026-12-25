@@ -65,11 +65,71 @@ body {
   }
 }
 
+/** Dock hidden by the user, only the handle that brings it back can be on the screen */
+#root:has(.taskbar.hidden-by-user) {
+  pointer-events: none;
+}
+
+.weg-handle {
+  position: absolute;
+  pointer-events: auto;
+
+  &.top,
+  &.bottom {
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  &.left,
+  &.right {
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  &.top {
+    top: 0;
+  }
+
+  &.bottom {
+    bottom: 0;
+  }
+
+  &.left {
+    left: 0;
+  }
+
+  &.right {
+    right: 0;
+  }
+}
+
 /** Taskbar Styles */
 .taskbar {
   position: relative;
   width: min-content;
   height: min-content;
+
+  transition: transform 0.2s ease-in-out, visibility 0.2s;
+
+  &.hidden-by-user {
+    visibility: hidden;
+
+    &.left {
+      transform: translate(calc(var(--dock-size) * -1), 0);
+    }
+
+    &.right {
+      transform: translate(var(--dock-size), 0);
+    }
+
+    &.top {
+      transform: translate(0, calc(var(--dock-size) * -1));
+    }
+
+    &.bottom {
+      transform: translate(0, var(--dock-size));
+    }
+  }
 
   .weg-items-container {
     position: relative;
@@ -121,6 +181,30 @@ body {
       min-width: 100%;
       width: max-content;
       height: var(--config-item-size);
+    }
+
+    &[data-single-bar="true"] {
+      /* apps pack tightly on the left; free space sits between apps and the right/status group */
+      .weg-items {
+        display: flex;
+        width: 100%;
+      }
+
+      .weg-items-left,
+      .weg-items-center {
+        flex: 0 0 auto;
+        justify-content: flex-start;
+      }
+
+      .weg-items-right {
+        flex: 1 1 0px;
+        min-width: 0;
+        justify-content: flex-end;
+      }
+
+      .weg-items-right > .weg-item-drag-container {
+        flex-shrink: 0;
+      }
     }
 
     .weg-items-left,
@@ -188,4 +272,47 @@ body {
   &:has(.weg-item-drag-container.dragging) {
     pointer-events: none;
   }
+}
+
+/** Items of the toolbar on the only bar of the screen, with the sizes that they have on the toolbar */
+.weg-status-items {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  gap: var(--spacing-2xs);
+  /* leaves the corner for the button that shows the desktop */
+  margin-right: var(--spacing-s);
+
+  font-size: calc(var(--config-item-size) * 0.8);
+  font-weight: 500;
+  line-height: var(--config-item-size);
+
+  .svg-icon {
+    height: var(--config-item-size);
+  }
+
+  button {
+    line-height: var(--config-item-size);
+  }
+
+  /* as high as on the toolbar, to not fill the whole bar when they are hovered */
+  .ft-bar-item {
+    height: calc(var(--config-item-size) + var(--item-padding) * 4);
+  }
+
+  /* Without enough space the name of the user is cut first. The others share so little of it that
+     they stay under the smallest unit of the layout, less than a pixel already cuts a text. */
+  .ft-bar-item[data-plugin-id="@seelen/tb-user-menu"] {
+    flex-shrink: 100000;
+  }
+}
+
+.ft-corner-button {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 100%;
 }

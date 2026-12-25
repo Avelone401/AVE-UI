@@ -84,6 +84,11 @@ slu_events_declaration! {
     MediaInputs(Vec<MediaDevice>) as "media-inputs",
     MediaOutputs(Vec<MediaDevice>) as "media-outputs",
     MediaWaveform(AudioWaveform) as "media::waveform",
+    MediaSpectrum(AudioSpectrum) as "media::spectrum",
+    // sent on every use of the volume keys, even if the volume is already at its limit
+    PrimarySoundChannelUsed(PlayingSoundChannel) as "media::primary-channel-used",
+
+    DiscordVoiceChanged(DiscordVoice) as "discord::voice-changed",
 
     NetworkAdapters(Vec<NetworkAdapter>) as "network-adapters",
     NetworkInternetConnection(bool) as "network-internet-connection",
@@ -114,6 +119,7 @@ slu_events_declaration! {
     SystemTrayChanged(Vec<SysTrayIcon>) as "system-tray::changed",
 
     StatePerformanceModeChanged(PerformanceMode) as "state::performance-mode-changed",
+    StateGameModeChanged(bool) as "state::game-mode-changed",
 
     @queued()
     WidgetTriggered(WidgetTriggerPayload) as "widget::triggered",

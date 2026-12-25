@@ -12,7 +12,6 @@ import { RouteIcons, RoutePath } from "./routes.tsx";
 import cs from "./index.module.css";
 import { resourcesWithUpdate, themes, widgets } from "../../state/resources.ts";
 import { settings } from "../../state/mod.ts";
-import { session } from "../../state/session.ts";
 
 export const Navigation = memo(() => {
   const [collapsed, setCollapsed] = useState(false);
@@ -47,6 +46,7 @@ export const Navigation = memo(() => {
     RoutePath.SettingsByMonitor,
     RoutePath.SettingsByApplication,
     RoutePath.Shortcuts,
+    RoutePath.Helpers,
   ];
   const devGroup = [RoutePath.DevTools];
 
@@ -58,19 +58,12 @@ export const Navigation = memo(() => {
     >
       <div className={cs.header} onClick={() => setCollapsed(!collapsed)}>
         <img src="./logo.svg" />
-        <h1>Seelen UI</h1>
+        <h1>AVE UI</h1>
         <Icon className={cs.chevron} iconName="FaChevronLeft" />
       </div>
 
       <div className={cs.body}>
         <div className={cs.group}>
-          <Item
-            route={RoutePath.Home}
-            isActive={location.pathname === "/"}
-            label={t("header.labels.home")}
-            icon={<Icon iconName="TbHome" />}
-            collapsed={collapsed}
-          />
           {[RoutePath.General, RoutePath.Security, RoutePath.Resource].map(Mapper)}
         </div>
 
@@ -123,9 +116,7 @@ export const Navigation = memo(() => {
         <div className={cs.group}>{devGroup.map(Mapper)}</div>
       </div>
 
-      <div className={cs.footer}>
-        <SessionAvatar collapsed={collapsed} isActive={location.pathname === RoutePath.Extras} />
-      </div>
+      <div className={cs.footer}>{Mapper(RoutePath.Extras)}</div>
     </div>
   );
 });
@@ -153,57 +144,6 @@ const Item = ({ route, icon, label, isActive, collapsed, badge }: ItemProps) => 
           {badge && <span className={cs.badge} />}
         </div>
         <span className={cs.label}>{label}</span>
-      </NavLink>
-    </Tooltip>
-  );
-};
-
-interface SessionAvatarProps {
-  collapsed: boolean;
-  isActive: boolean;
-}
-
-const SessionAvatar = ({ collapsed, isActive }: SessionAvatarProps) => {
-  const { t } = useTranslation();
-  const currentSession = session.value;
-
-  const displayName = currentSession?.displayName || currentSession?.username;
-  const avatarLetter = displayName?.[0]?.toUpperCase();
-
-  const icon = (
-    <div className={cs.sessionAvatar}>
-      {currentSession?.avatar ? <img src={currentSession.avatar} alt="avatar" /> : (
-        avatarLetter || <Icon iconName="LuUserRound" />
-      )}
-    </div>
-  );
-
-  return (
-    <Tooltip
-      placement="right"
-      title={collapsed ? `${t("header.labels.session")} & ${t("header.labels.extras")}` : null}
-    >
-      <NavLink
-        to={RoutePath.Extras}
-        className={cx(cs.sessionItem, {
-          [cs.active!]: isActive,
-        })}
-      >
-        {icon}
-
-        {currentSession
-          ? (
-            <div className={cs.sessionInfo}>
-              <span className={cs.label}>{displayName}</span>
-              <span className={cs.email}>{currentSession.email}</span>
-            </div>
-          )
-          : (
-            <div className={cs.sessionInfo}>
-              <span className={cs.label}>{t("header.labels.session")}</span>
-              <span className={cs.email}>& {t("header.labels.extras")}</span>
-            </div>
-          )}
       </NavLink>
     </Tooltip>
   );

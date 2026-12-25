@@ -8,7 +8,7 @@ plugin:
   scopes:
     - Power
   tooltip: |-
-    return "Power Menu";
+    return t("placeholder.power_menu");
   template: |-
     return Icon({ name: "IoPower" });
   onClickV2: |-

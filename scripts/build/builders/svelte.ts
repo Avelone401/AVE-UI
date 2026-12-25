@@ -1,7 +1,7 @@
 // Svelte build configuration
 
 import esbuild from "esbuild";
-import { createCopyPublicPlugin, createLoggerPlugin } from "../plugins/index.ts";
+import { createBrandPlugin, createCopyPublicPlugin, createLoggerPlugin } from "../plugins/index.ts";
 import type { BuildArgs } from "../types.ts";
 import sveltePlugin from "esbuild-svelte";
 import { sveltePreprocess } from "svelte-preprocess";
@@ -44,6 +44,7 @@ export function createSvelteBuildConfig(
         }),
         filterWarnings: (warning) => !warning.filename?.includes("node_modules"),
       }),
+      createBrandPlugin(),
       createCopyPublicPlugin(appFolders),
     ],
     // Add any Svelte-specific aliases here if needed

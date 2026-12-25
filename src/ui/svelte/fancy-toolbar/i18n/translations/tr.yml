@@ -1,59 +1,90 @@
 battery:
-  remaining: '%{{0}} Kalan'
-  smart_charge: Akıllı Şarj
+  remaining: '%{{0}} kaldı'
+  smart_charge: Akıllı şarj
 bluetooth:
-  available: Mevcut Cihazlar (Eşleştirilmemiş)
+  available: Kullanılabilir cihazlar (eşleştirilmemiş)
   cancel: İptal
-  connected: Bağlantılı Cihazlar
-  forget: Unutmak
-  lowenergy: Düşük Enerji
-  more: Daha Fazla Bluetooth Ayarı
+  connected: Bağlı cihazlar
+  forget: Unut
+  lowenergy: Düşük enerjili
+  more: Diğer Bluetooth ayarları
   not_found: Bluetooth cihazı bulunamadı
-  pair: Çift
-  paired: Kaydedilen Cihazlar
+  pair: Eşleştir
+  paired: Kayıtlı cihazlar
   placeholder:
-    passphrase: Parola, Kod veya PIN
-  scanning: Cihazlar için tarama
+    passphrase: Şifre, kod veya PIN
+  scanning: Cihazlar aranıyor
 context_menu:
-  add_custom_text: Özel metin öğesi ekleme
-  modules: Modüller
-  remove: Modülü Kaldır
-  reorder_disable: Araç çubuğunu kilitle
-  reorder_enable: Araç çubuğunun kilidini aç
-  restore: Varsayılana Geri Yükle
+  dock_hide: Dock'u gizle
+  dock_merge: Dock ile birleştir
+  dock_show: Dock'u göster
+  add_custom_text: Özel metin ekle
+  modules: Öğeler
+  remove: Öğeyi kaldır
+  reorder_disable: Durum çubuğunu kilitle
+  reorder_enable: Durum çubuğunun kilidini aç
+  restore: Varsayılana döndür
   settings: Ayarlar
   task_manager: Görev Yöneticisi
+  use_compact: Küçük görünüm
+  use_full: Tam görünüm
+discord:
+  allow: Discord'da açılan pencerede izin ver
+  call: Sesli görüşme
+  connect: Discord'a bağlanmak için tıkla
+  deafen: Sağırlaştır
+  mute: Sustur
+  undeafen: Sağırlaştırmayı kaldır
+  unmute: Susturmayı kaldır
+helpers:
+  free_memory: Kullanılmayan belleği boşalt
+  manage: Programları düzenle
+  title: Yardımcı programlar
 media:
-  default_multimedia_volume: Multimedya Hacmi
+  default_multimedia_volume: Medya ses düzeyi
   device:
     channel:
       system: Sistem sesleri
     comunications: İletişim
-    missing: Kayıp Cihaz
-    mixer: Ses Mikseri
-    multimedia: Multimedya
-    settings: Daha Fazla Cihaz Ayarı
-    volume: Cihaz Hacmi
+    missing: Cihaz bulunamadı
+    mixer: Ses karıştırıcısı
+    multimedia: Medya
+    settings: Diğer ses cihazı ayarları
+    volume: Cihaz ses düzeyi
   input_devices: Giriş cihazları
   output_devices: Çıkış cihazları
-  players: Medya Oynatıcıları
+  players: Medya oynatıcılar
 notifications:
   clear: Tümünü temizle
   empty: Bildirim yok
-  settings: Daha Fazla Bildirim Ayarı
+  settings: Diğer bildirim ayarları
   title: Bildirimler
 placeholder:
-  bluetooth_devices: Bluetooth ve Cihazlar
-  ethernet_connected: İnternet erişimi
-  ethernet_disconnected: İnternet erişimi yok
+  bluetooth_devices: Bluetooth ve cihazlar
+  ethernet_connected: İnternete bağlı
+  ethernet_disconnected: İnternet bağlantısı yok
+  memory: Kullanılan bellek, boşaltmak için tıkla
   notifications: Bildirimler
-  settings: Hızlı Ayarlar
+  power_menu: Güç menüsü
+  settings: Hızlı ayarlar
+  system_tray: Sistem tepsisi
   volume: Ses
-plugged: Takılı
+  workspace: Sanal masaüstü {{0}}
+plugged: Prize takılı
+power_mode:
+  Balanced: Dengeli
+  BatterySaver: Pil tasarrufu
+  BetterBattery: Daha uzun pil ömrü
+  GameMode: Oyun modu
+  HighPerformance: Yüksek performans
+  MaxPerformance: En yüksek performans
+  MixedReality: Karma gerçeklik
+  Unknown: Bilinmiyor
+  label: 'Güç modu: {{0}}'
 settings:
-  app_settings: Uygulama Ayarları
+  app_settings: Uygulama ayarları
   brightness: Parlaklık
   power: Güç
   restart: Yeniden başlat
   title: Ayarlar
-show_desktop: Masaüstünü Göster
+show_desktop: Masaüstünü göster

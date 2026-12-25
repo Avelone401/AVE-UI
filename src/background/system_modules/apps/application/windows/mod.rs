@@ -260,7 +260,9 @@ fn window_change(event: WindowEvent, window: &Window) -> Option<WindowChange> {
             is_zoomed: window.is_maximized(),
             is_fullscreen: window.is_fullscreen(),
             rect: window.inner_rect().ok(),
-            monitor: window.monitor().stable_id().unwrap_or_default(),
+            monitor: (!window.is_minimized())
+                .then(|| window.monitor().stable_id().ok())
+                .flatten(),
         }),
         WindowEvent::Foregrounded => Some(WindowChange::Foreground),
         WindowEvent::Minimized => Some(WindowChange::Minimized { minimized: true }),

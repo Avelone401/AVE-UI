@@ -25,6 +25,20 @@ context_menu:
   remove_separator: Remove Separator
   reorder_disable: Lock taskbar
   reorder_enable: Unlock taskbar
+dock:
+  auto_hide: Auto hide
+  hide: Hide the dock
+  hide_mode:
+    Always: Always
+    Never: Never
+    OnOverlap: When a window is over it
+  merge_bars: Merge with the toolbar
+  show: Show the dock
+  split_bars: Split from the toolbar
+helpers:
+  free_memory: Free unused memory
+  manage: Edit the programs
+  title: Helper programs
 media:
   open_controls: Open media controls
   previous: Previous track
@@ -33,16 +47,32 @@ media:
   next: Next track
   label: Media Player
   not_playing: Nothing is playing
+modules:
+  disconnected: Disconnected
+  notifications: Notifications
+  system_tray: System Tray
+  volume: Volume
+power:
+  charging: Charging
+  plugged: Plugged in
+  smart_charge: Smart charge
 show_desktop:
   label: Show Desktop
 start:
   label: Start Menu
+status_menu:
+  edit_items: Edit status items...
+  use_compact: Compact view
+  use_full: Full view
 taskbar_menu:
   add_file: Pin Custom File
   add_separator: Add Separator
+  game_mode: Game Mode
   media: Media Player
   modules: Modules
+  restore_status: Restore defaults
   settings: Settings
+  status_modules: Status items
   task_manager: Task Manager
 trash_bin:
   empty_bin: Empty Recycle Bin

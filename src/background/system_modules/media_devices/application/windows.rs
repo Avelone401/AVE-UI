@@ -4,7 +4,9 @@ use std::{
     sync::Arc,
 };
 
-use seelen_core::system_state::{MediaDevice, MediaDeviceSession, MediaDeviceType};
+use seelen_core::system_state::{
+    MediaDevice, MediaDeviceSession, MediaDeviceType, PlayingSoundChannel,
+};
 use windows::Win32::{
     Devices::FunctionDiscovery::PKEY_Device_FriendlyName,
     Foundation::PROPERTYKEY,
@@ -28,7 +30,9 @@ use crate::{
     error::{Result, ResultLogExt},
     event_manager,
     platform::process::{Process, WindowsProcessExt},
-    system_modules::media_devices::domain::{MediaDevicesSysEvent, MediaDevicesSystem},
+    system_modules::media_devices::domain::{
+        MediaDevicesSysEvent, MediaDevicesSystem, VolumeChange,
+    },
     utils::lock_free::SyncHashMap,
     windows_api::WindowsApi,
 };
@@ -133,6 +137,37 @@ impl MediaDevicesSystem for WindowsMediaDevices {
             }
             Ok(())
         })
+    }
+
+    fn change_channel(
+        &self,
+        channel_id: &str,
+        change: VolumeChange,
+    ) -> Result<Option<PlayingSoundChannel>> {
+        let Some(state) = &self.state else {
+            return Err("Media devices not initialized".into());
+        };
+        let mut result = None;
+        state.outputs.for_each(|(_, device)| {
+            let playing = unsafe { device.change_channel(channel_id, change) };
+            if playing.is_some() && (result.is_none() || device.is_default_multimedia) {
+                result = playing;
+            }
+        });
+        Ok(result)
+    }
+
+    fn change_default_output(&self, change: VolumeChange) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Err("Media devices not initialized".into());
+        };
+        let mut result = Ok(());
+        state.outputs.for_each(|(_, device)| {
+            if device.is_default_multimedia {
+                result = unsafe { device.change_volume(change) };
+            }
+        });
+        result
     }
 }
 
@@ -570,6 +605,57 @@ impl NativeDevice {
             .collect()
     }
 
+    /// Changes the volume of the device. The current one is asked to Windows, as the loaded one is
+    /// updated by its notification: a knob turns faster and the steps between would be lost.
+    unsafe fn change_volume(&self, change: VolumeChange) -> Result<()> {
+        let endpoint = &self.volume_endpoint;
+        unsafe {
+            let (volume, muted) = change.apply(
+                endpoint.GetMasterVolumeLevelScalar()?,
+                endpoint.GetMute()?.as_bool(),
+            );
+            endpoint.SetMasterVolumeLevelScalar(volume, &GUID::zeroed())?;
+            endpoint.SetMute(muted, &GUID::zeroed())?;
+        }
+        Ok(())
+    }
+
+    /// Like `change_volume`, for all the sessions of an app. `None` if it isn't playing here.
+    unsafe fn change_channel(
+        &self,
+        channel_id: &str,
+        change: VolumeChange,
+    ) -> Option<PlayingSoundChannel> {
+        let sessions: Vec<(&NativeSession, ISimpleAudioVolume)> = self
+            .sessions
+            .iter()
+            .filter(|session| session.channel_id == channel_id)
+            .filter_map(|session| Some((session, session.controls.cast().ok()?)))
+            .collect();
+        let (session, _) = sessions.first()?;
+
+        unsafe {
+            // same as its row in the mixer: the loudest session, muted when all of them are
+            let volume = sessions
+                .iter()
+                .filter_map(|(_, control)| control.GetMasterVolume().ok())
+                .reduce(f32::max)?;
+            let muted = sessions
+                .iter()
+                .all(|(_, control)| control.GetMute().is_ok_and(|muted| muted.as_bool()));
+
+            let (volume, muted) = change.apply(volume, muted);
+            for (_, control) in &sessions {
+                control.SetMasterVolume(volume, &GUID::zeroed()).log_error();
+                control.SetMute(muted, &GUID::zeroed()).log_error();
+            }
+        }
+        Some(PlayingSoundChannel {
+            device_id: self.id.clone(),
+            session_id: session.instance_id.clone(),
+        })
+    }
+
     fn session_mut(&mut self, instance_id: &str) -> Option<&mut NativeSession> {
         self.sessions
             .iter_mut()
@@ -607,6 +693,7 @@ struct NativeSession {
     id: String,
     instance_id: String,
     app_id: String,
+    channel_id: String,
     process_id: u32,
     name: String,
     icon_path: Option<PathBuf>,
@@ -630,8 +717,10 @@ impl NativeSession {
                 instance_id: instance_id.clone(),
             });
 
+            let app_id = Self::app_id(&process, is_system, &session_id);
             let session = NativeSession {
-                app_id: Self::app_id(&process, is_system, &session_id),
+                channel_id: channel_id(&app_id),
+                app_id,
                 id: session_id,
                 instance_id,
                 process_id: process.id(),
@@ -696,6 +785,7 @@ impl NativeSession {
             id: self.id.clone(),
             instance_id: self.instance_id.clone(),
             app_id: self.app_id.clone(),
+            channel_id: self.channel_id.clone(),
             process_id: self.process_id,
             name: self.name.clone(),
             icon_path: self.icon_path.clone(),
@@ -893,9 +983,162 @@ fn exe_from_session_identifier(session_id: &str) -> Option<&str> {
     (!exe.is_empty()).then_some(exe)
 }
 
+/// Id of an app without what changes when it restarts or updates: the process, and the folder of
+/// its executable (Discord has one per version).
+fn channel_id(app_id: &str) -> String {
+    let Some(exe) = app_id.strip_prefix("exe:") else {
+        return app_id.to_owned();
+    };
+    let path = exe.split_once('|').map_or(exe, |(path, _)| path);
+    let file = path.rsplit('\\').next().unwrap_or(path);
+    format!("exe:{file}")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::exe_from_session_identifier;
+    use windows::Win32::Media::Audio::{AUDCLNT_SHAREMODE_SHARED, IAudioClient};
+
+    use super::*;
+
+    /// Silence played by this process, so it is an app of the mixer.
+    struct Silence {
+        client: IAudioClient,
+        volume: ISimpleAudioVolume,
+    }
+
+    impl Silence {
+        fn play(session: u128) -> Result<Self> {
+            unsafe {
+                let enumerator: IMMDeviceEnumerator = Com::create_instance(&MMDeviceEnumerator)?;
+                let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+                let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
+                let format = client.GetMixFormat()?;
+                let session = GUID::from_u128(session);
+                let initialized = client.Initialize(
+                    AUDCLNT_SHAREMODE_SHARED,
+                    0,
+                    10_000_000,
+                    0,
+                    format,
+                    Some(&session),
+                );
+                Com::task_mem_free(format.cast());
+                initialized?;
+                client.Start()?;
+                let volume: ISimpleAudioVolume = client.GetService()?;
+                volume.SetMasterVolume(1.0, &GUID::zeroed())?;
+                volume.SetMute(false, &GUID::zeroed())?;
+                Ok(Self { client, volume })
+            }
+        }
+
+        /// In percents.
+        fn volume(&self) -> (f32, bool) {
+            unsafe {
+                let volume = self.volume.GetMasterVolume().unwrap();
+                (
+                    (volume * 100.0).round(),
+                    self.volume.GetMute().unwrap().as_bool(),
+                )
+            }
+        }
+    }
+
+    impl Drop for Silence {
+        fn drop(&mut self) {
+            unsafe {
+                // Windows remembers the volume of each app
+                let _ = self.volume.SetMasterVolume(1.0, &GUID::zeroed());
+                let _ = self.volume.SetMute(false, &GUID::zeroed());
+                let _ = self.client.Stop();
+            }
+        }
+    }
+
+    /// Volume of the outputs and of the other apps.
+    fn everything_else(devices: &WindowsMediaDevices) -> Vec<(String, f32, bool)> {
+        let mut volumes = Vec::new();
+        devices
+            .state
+            .as_ref()
+            .unwrap()
+            .outputs
+            .for_each(|(id, device)| unsafe {
+                volumes.push((
+                    id.clone(),
+                    device.volume_endpoint.GetMasterVolumeLevelScalar().unwrap(),
+                    device.volume_endpoint.GetMute().unwrap().as_bool(),
+                ));
+                for session in &device.sessions {
+                    if session.process_id == std::process::id() {
+                        continue;
+                    }
+                    let volume: ISimpleAudioVolume = session.controls.cast().unwrap();
+                    volumes.push((
+                        session.instance_id.clone(),
+                        volume.GetMasterVolume().unwrap(),
+                        volume.GetMute().unwrap().as_bool(),
+                    ));
+                }
+            });
+        volumes.sort_by(|a, b| a.0.cmp(&b.0));
+        volumes
+    }
+
+    #[test]
+    #[ignore = "uses the default audio output, run it with `--ignored`"]
+    fn only_the_volume_of_the_channel_changes() {
+        Com::run_with_context(|| -> Result<()> {
+            let (first, second) = (Silence::play(1)?, Silence::play(2)?);
+
+            let mut devices = WindowsMediaDevices::create();
+            devices.init(|_| {})?;
+            let others = everything_else(&devices);
+
+            let this_app = devices
+                .outputs()
+                .into_iter()
+                .flat_map(|output| output.sessions)
+                .find(|session| session.process_id == std::process::id())
+                .expect("this process isn't in the mixer");
+            let change = |change| devices.change_channel(&this_app.channel_id, change);
+
+            for _ in 0..3 {
+                assert!(change(VolumeChange::Down)?.is_some());
+            }
+            assert_eq!(first.volume(), (94.0, false));
+            assert_eq!(second.volume(), (94.0, false));
+
+            change(VolumeChange::ToggleMute)?;
+            assert_eq!(first.volume(), (94.0, true));
+            change(VolumeChange::Up)?;
+            assert_eq!(second.volume(), (96.0, false));
+
+            assert_eq!(
+                devices.change_channel("exe:not-playing.exe", VolumeChange::Up)?,
+                None
+            );
+            assert_eq!(everything_else(&devices), others);
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn a_channel_survives_restarts_and_updates() {
+        for app_id in [
+            r"exe:c:\users\me\appdata\local\discord\app-1.0.9170\discord.exe|4120",
+            r"exe:c:\users\me\appdata\local\discord\app-1.0.9213\discord.exe|88",
+            r"exe:\device\harddiskvolume3\discord\app-1.0.9213\discord.exe",
+        ] {
+            assert_eq!(channel_id(app_id), "exe:discord.exe");
+        }
+        assert_eq!(
+            channel_id("package:spotifyab.spotifymusic_zpdnekdrzrea0"),
+            "package:spotifyab.spotifymusic_zpdnekdrzrea0"
+        );
+        assert_eq!(channel_id("system"), "system");
+    }
 
     #[test]
     fn exe_is_read_from_session_identifier() {

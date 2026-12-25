@@ -1,0 +1,14 @@
+id: "@ave/arka-havuz"
+metadata:
+  displayName:
+    en: Back Pool
+    tr: Arka Havuz
+  description:
+    en: "The stale yellow back rooms of the same pool."
+    tr: "Aynı havuzun bayat sarı, ıssız arka odaları."
+  tags:
+    - ave
+    - light
+# the whole app follows it, also the settings window
+colorScheme: light
+sharedStyles: !include look.scss

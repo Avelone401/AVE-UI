@@ -1,0 +1,45 @@
+@use "../../theme-kit/ave";
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #bfbbb4;
+  --ave-surface: #d4d0c8;
+  --ave-chrome: #d4d0c8;
+  --ave-elevated: #d4d0c8;
+  --ave-border: #808080;
+  --ave-border-strong: #404040;
+  --ave-scrollbar: #808080;
+
+  --ave-text: #0b0b0b;
+  --ave-text-secondary: #2b2b2b;
+  --ave-text-muted: #4a4a4a;
+
+  --ave-accent: #1f5fd0;
+  --ave-accent-hover: #1b52b3;
+  --ave-accent-text: #123a84;
+  --ave-on-accent: #ffffff;
+
+  --ave-hover: #cdd9f2;
+  --ave-pressed: #b8caee;
+  --ave-selected: #d0d5e1;
+
+  --ave-success: #056030;
+  --ave-warning: #6b5200;
+  --ave-danger: #a40000;
+  --ave-danger-tint: #f0d2d2;
+
+  --ave-bar: #d4d0c8;
+  --ave-bar-line: transparent;
+  --ave-input: #ffffff;
+
+  --ave-border-width: 2px;
+  --ave-border-style: outset;
+  --ave-bevel: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080;
+  --ave-round: 0;
+  --ave-shadow-s: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080;
+  --ave-shadow-m: 1px 1px 0 #404040;
+  --ave-shadow-l: 2px 2px 0 #404040;
+  --ave-font: Tahoma, "MS Sans Serif", Verdana, sans-serif;
+  --ave-art-position: right center;
+}

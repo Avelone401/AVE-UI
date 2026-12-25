@@ -1,4 +1,5 @@
 import type { ThemeConfigDefinition as ThemeConfigDef, ThemeVariableDefinition } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { ResourceText } from "libs/ui/react/components/ResourceText/index.tsx";
 import { Button, Empty, Input } from "antd";
@@ -24,11 +25,8 @@ function getResourceSearchText(text: unknown): string {
 }
 
 function matchesSetting(def: ThemeVariableDefinition, q: string): boolean {
-  const label = getResourceSearchText(def.label).toLowerCase();
-  const desc = getResourceSearchText(def.description).toLowerCase();
-  const tip = getResourceSearchText(def.tip).toLowerCase();
-  const name = (def.name || "").toLowerCase();
-  return label.includes(q) || desc.includes(q) || tip.includes(q) || name.includes(q);
+  const texts = [def.label, def.description, def.tip].map(getResourceSearchText);
+  return [...texts, def.name || ""].some((text) => matchesSearch(text, q));
 }
 
 function filterDefinitions(defs: ThemeConfigDef[], q: string): ThemeConfigDef[] {
@@ -36,8 +34,7 @@ function filterDefinitions(defs: ThemeConfigDef[], q: string): ThemeConfigDef[] 
   const result: ThemeConfigDef[] = [];
   for (const item of defs) {
     if ("group" in item) {
-      const headerText = getResourceSearchText(item.group.header).toLowerCase();
-      if (headerText.includes(q)) {
+      if (matchesSearch(getResourceSearchText(item.group.header), q)) {
         result.push(item);
       } else {
         const filteredChildren = filterDefinitions(item.group.items, q);
@@ -81,7 +78,7 @@ export function ThemeView() {
 
   const theme = themes.value.find((t) => t.id === id);
 
-  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const trimmedQuery = searchQuery.trim();
   const totalCount = useMemo(() => (theme ? countTotalSettings(theme.settings) : 0), [theme?.settings]);
   const filteredSettings = useMemo(
     () => (theme ? filterDefinitions(theme.settings, trimmedQuery) : []),

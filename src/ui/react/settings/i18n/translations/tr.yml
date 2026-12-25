@@ -1,499 +1,624 @@
 action:
-  confirm: Emin misin?
-  confirm_body: Bu eylem geri alınamaz.
+  confirm: Emin misiniz?
+  confirm_body: Bu işlem geri alınamaz.
 apps_configurations:
   app:
-    bindings: Tuş Ataması (her iki seçenek de gereklidir)
+    bindings: Hep şurada açılsın (monitörü ve sanal masaüstünü birlikte seçin)
     category: Kategori
     category_placeholder: Yok
     monitor: Monitör
     monitor_placeholder: Yok
-    name: İsim
+    name: Ad
     ok_create: Oluştur
-    ok_edit: Düzenle
-    ok_readonly: Yeni Olarak Düzenle
+    ok_edit: Güncelle
+    ok_readonly: Kopyasını düzenle
     options:
-      NoInteractive: Etkileşimli Değil
-      VdPinned: Tüm çalışma alanlarında göster
-      WmFloat: Twm - Kaymaya Başla
-      WmForce: Twm - Yönetmeyi Zorla
-      WmUnmanage: Twm - Yönetimi kaldır
-    options_label: Ekstra Seçenekler
-    title_create: '{{Name}} Oluşturuluyor'
-    title_edit: '{{name}} Düzenleniyor'
-    title_readonly: '{{name}} Görüntüleniyor'
-    weg_options_label: Dock/Görev Çubuğu Seçenekleri
-    wm_options_label: Pencere Yöneticisi Seçenekleri
-    workspace: Çalışma Alanı
+      NoInteractive: Yok say (dock'ta ve pencere düzeninde gösterme)
+      VdPinned: Tüm sanal masaüstlerinde göster
+      WmFloat: 'Pencere düzeni: serbest pencere olarak açılsın'
+      WmForce: 'Pencere düzeni: her zaman düzene katılsın'
+      WmUnmanage: 'Pencere düzeni: bu uygulamaya karışma'
+    options_label: Ek seçenekler
+    title_create: '{{name}} oluşturuluyor'
+    title_edit: '{{name}} düzenleniyor'
+    title_readonly: '{{name}} görüntüleniyor'
+    weg_options_label: Dock seçenekleri
+    wm_options_label: Pencere yöneticisi seçenekleri
+    workspace: Sanal masaüstü
     workspace_placeholder: Yok
   bundled_msg: >-
-    Bu paketlenmiş yapılandırmalar düzenlenemez ve özelleştirme olmadan size en
-    iyi deneyimi sağlamak için tasarlanmıştır. En yaygın uygulamaları otomatik
-    olarak yapılandırır.
-  bundled_title: Seelen ile Birlikte Gelen Uygulama Yapılandırması
-  confirm_delete: Bu yapılandırmayı silmek istediğinizden emin misiniz?
-  confirm_delete_title: Silmeyi Onayla
+    Bu hazır ayarlar, siz bir şey yapmadan en iyi sonucu vermek için eklendi ve
+    düzenlenemez. En yaygın uygulamaları sizin yerinize ayarlar.
+  bundled_title: Seelen ile gelen uygulama ayarları
+  confirm_delete: Seçili ayarları silmek istediğinizden emin misiniz?
+  confirm_delete_title: Silmeyi onayla
   delete: Sil
-  export: Dışa Aktar
-  export_full: Ayarları uygulamaya göre dışa aktar
+  export: Dışa aktar
+  export_full: Uygulama ayarlarını dışa aktar
   extra_info: >-
-    Seelen UI, uygulama başına yalnızca bir tanımlayıcı kullanır (ilk eşleşme
-    bulundu), bu nedenle nasıl belirlendiği sırası önemlidir. Tablonun
-    varsayılan olarak en yeniden eskiye doğru sıralandığını unutmayın, en son
-    eklenenlere öncelik verilecektir.
+    Seelen UI her uygulama için yalnızca ilk eşleşen kuralı kullanır, bu yüzden
+    sıralama önemlidir. En son eklenen kural önceliklidir. Tablo varsayılan
+    olarak yeniden eskiye sıralanır.
   identifier:
-    add_block: Blok Ekle
+    add_block: Koşul ekle
     and: VE
-    id: Tanımlayıcı
-    kind: Tanımla
-    matching_strategy: Eşleştirme Stratejisi
+    id: Aranacak değer
+    kind: Neye göre tanınsın
+    matching_strategy: Eşleşme biçimi
     matching_strategy_option:
-      contains: İçerir
-      ends_with: Şununla biter
-      equals: Eşittir
-      regex: Düzenli ifade
-      starts_with: Şununla başlar
-    negation: Eşleşmeyi Geçersiz Kıl
+      contains: İçeriyorsa
+      ends_with: Bununla bitiyorsa
+      equals: Birebir aynıysa
+      regex: Düzenli ifade (regex)
+      starts_with: Bununla başlıyorsa
+    negation: Tersini al (eşleşmeyenler)
     or: VEYA
-    remove: Bloğu Sil
+    remove: Koşulu sil
     type:
-      class: Sınıf
-      exe: Exe
-      path: Yol
-      title: Başlık
-  import: İçe Aktar
-  import_full: Ayarları uygulamaya göre içe aktar
+      class: Pencere sınıfı
+      exe: Program dosyası (.exe)
+      path: Dosya yolu
+      title: Pencere başlığı
+  import: İçe aktar
+  import_full: Uygulama ayarlarını içe aktar
   new: Yeni
   search: Ara
-  swap: Değiştir
-cancel: İptal Et
+  swap: Yerlerini değiştir
+cancel: İptal
 close: Kapat
 delete: Sil
 devtools:
-  app_folders: Uygulama Klasörleri
-  color_palette: Renk Paleti
+  app_folders: Uygulama klasörleri
+  color_palette: Renk paleti
   color_palette_note: >-
-    Bu renkler otomatik olarak açık/koyu moduna uyum sağlar; her renk tonu sabit
-    bir değer değil, mevcut arka plana göre kontrasta bağlıdır. Otomatik tema
-    desteği almak için sabit kodlanmış renkler yerine bunları kullanın.
-  custom_config_file: Özel Yapılandırma Dosyası Yükle
-  data_folder: Veri Klasörü
-  enable: Geliştirici Araçlarını Etkinleştir
+    Bu renkler açık ve koyu moda otomatik uyar: her ton sabit bir değer değil, o
+    anki arka plana göre bir kontrasttır. Temaya otomatik uyum için sabit
+    renkler yerine bunları kullanın.
+  custom_config_file: Özel ayar dosyası yükle
+  data_folder: Veri klasörü
+  enable: Geliştirici araçlarını kullan
   enable_description: >-
-    Seelen UI dahili bileşenlerini incelemek ve hata ayıklamak için gelişmiş
-    araçların kilidini açar. Düzenli kullanım için tasarlanmamıştır.
-  icons: Önbelleğe Alınmış Simgeler
-  install_folder: Kurulum Klasörü
+    Seelen UI'ın iç işleyişini incelemek ve hata ayıklamak için gelişmiş
+    araçları açar. Günlük kullanım için gerekmez.
+  icons: Önbellekteki simgeler
+  install_folder: Kurulum klasörü
   load: Yükle
-  settings_file: Ayarlar Dosyası
-  shared_components: SLU Standart Bileşenleri
+  monitor_patch: Bu monitöre özel değişiklikler
+  raw_config: Ham ayarlar
+  root_config: Ham genel ayarlar
+  select_settings_file: Ayar dosyasını seçin
+  settings_file: Ayar dosyası
+  shared_components: SLU standart bileşenleri
   simulate_dialog:
-    label: Diyalog Simülasyonu
-    trigger: Tetiklemek
+    label: İletişim kutusunu dene
+    trigger: Göster
   simulate_perm:
-    label: Widget İzin İsteğini Simüle Et
+    label: Widget izin isteğini dene
     result_allowed: ✓ İzin verildi
     result_denied: ✗ İzin reddedildi
-    trigger: Benzetmek
-    widget_id_placeholder: '@yazar/widget-adı'
-  tools: Aletler
-  unlock_shortcuts: Salt Okunur Kısayolların Kilidini Aç
+    trigger: Dene
+    widget_id_placeholder: '@yazar/widget-adi'
+  tools: Araçlar
+  unlock_shortcuts: Kilitli kısayolları düzenlemeye aç
   unlock_shortcuts_description: >-
-    Normalde salt okunur olan kısayolların düzenlenmesine izin verin (ör. sistem
-    geçersiz kılmaları).
-  unstable_optimizations: Kararsız Optimizasyonlar
+    Normalde değiştirilemeyen kısayolları (örneğin sistem kısayollarının yerine
+    geçenleri) düzenlemenizi sağlar.
+  unstable_optimizations: Deneysel iyileştirmeler
   unstable_optimizations_description: >-
-    RAM kullanımını azaltan deneysel Chromium işaretlerini etkinleştirin. 
+    Bellek kullanımını azaltan deneysel Chromium seçeneklerini açar.
 
-    Uyarı: Bir widget çökerse, aynı yükleyiciyi paylaşan tüm widget'lar birlikte
-    çökecektir.
+    Uyarı: Bir widget çökerse aynı yükleyiciyi kullanan tüm widget'lar birlikte
+    çöker.
   widgets_debug:
-    actions: Eylemler
-    empty: Hiçbir widget yüklenmedi. Yenile'yi tıklayın.
-    instance_id: Örnek kimliği
-    monitor_id: Monitör Kimliği
-    open_devtools: Geliştirici Araçları
+    actions: İşlemler
+    empty: Yüklü widget yok. Yenile'ye tıklayın.
+    instance_id: Kopya kimliği
+    monitor_id: Monitör kimliği
+    open_devtools: Geliştirici araçları
     refresh: Yenile
     status: Durum
     tab: Widget'lar
     widget_id: Widget kimliği
 discord_banner:
   message: >-
-    Diğer Seelen UI kullanıcılarıyla bağlantı kurun, yardım alın, temaları
-    paylaşın ve en son haberlerle güncel kalın.
+    Diğer Seelen UI kullanıcılarıyla tanışın, yardım alın, tema paylaşın ve
+    yeniliklerden haberdar olun.
   title: Topluluğumuza katılın
 extras:
-  backup_group: Bulut Yedekleme
-  backup_last_sync: Son senkronizasyon
-  backup_never_synced: Hiçbir zaman senkronize edilmedi
-  backup_sync: Ayarları buluta senkronize edin
-  backup_sync_description: Ayarlarınızı bulut aracılığıyla otomatik olarak yedekleyin ve geri yükleyin.
-  clear_icons: Sistem Simgeleri Önbelleğini Temizle
-  clear_icons_tooltip: Tüm widget'larda tam olarak etkili olması için yeniden başlatma gerekebilir
-  discord_rpc: Discord'un zengin varlığı
-  discord_rpc_description: Herkese tarzınız olduğunu gösterin!
+  backup_group: Bulut yedeği
+  backup_last_sync: Son eşitleme
+  backup_never_synced: Hiç eşitlenmedi
+  backup_sync: Ayarları bulutla eşitle
+  backup_sync_description: Ayarlarınızı bulut üzerinden otomatik olarak yedekler ve geri yükler.
+  based_on: '{{name}} üzerine kurulu'
+  clear_icons: Simge önbelleğini temizle
+  clear_icons_tooltip: Tüm widget'larda etkili olması için yeniden başlatmak gerekebilir
+  discord_rpc: Discord'da etkinliğimi göster
+  discord_rpc_description: Tarzınızı herkese gösterin!
   exit: Çık
-  relaunch: Yeniden Başlat
-  streaming_mode: Akış Modu
+  license: '{{license}} lisanslı özgür yazılımdır, hiçbir garantisi yoktur.'
+  relaunch: Yeniden başlat
+  streaming_mode: Yayıncı modu
   streaming_mode_description: >-
-    Kayıtlar veya ekran görüntüleri sırasında gizliliği korumak için hassas
-    bilgileri (ör. e-postalar) yer tutucularla değiştirir.
+    Kayıt veya ekran görüntüsü alırken gizliliğinizi korumak için e-posta gibi
+    özel bilgilerin yerine örnek metin gösterir.
   version: Sürüm
   version_fixed: >-
-    Uygulama ve WebView2 Çalışma Zamanı sürümleri düzeltildi. Bu, uygulamanın
-    güncellemeleri almayacağı ve WebView2 Çalışma Zamanının Windows
-    güncellemeleriyle otomatik olarak güncellenmeyeceği anlamına gelir.
+    Uygulamanın ve WebView2 Runtime'ın sürümü sabitlenmiş. Uygulama güncelleme
+    almaz, WebView2 Runtime da Windows güncellemeleriyle yenilenmez.
 general:
-  accent_color: Vurgu Rengi
-  date_format: Tarih Biçimi
-  date_format_how_to: Tarih formatı nasıl yazılır?
-  hardware_acceleration: Donanım Hızlandırma
+  accent_color: Vurgu rengi
+  clock: Saat biçimi
+  clock_12h: 12 saat (03:30 PM)
+  clock_24h: 24 saat (15:30)
+  date_format: Tarih biçimi
+  date_format_how_to: Tarih biçimi nasıl yazılır?
+  hardware_acceleration: Donanım hızlandırma
   hardware_acceleration_description: >-
-    Donanım hızlandırmayı devre dışı bırakmak bellek kullanımını azaltacaktır.
-    Ağır animasyonlar kullanmıyorsanız devre dışı bırakmak güvenlidir, ancak
-    bireysel widget'lar bu ayardan bağımsız olarak yine de GPU kullanımını
-    zorlayabilir.
+    Kapatırsanız bellek kullanımı azalır. Ağır animasyonlar kullanmıyorsanız
+    güvenle kapatabilirsiniz, ancak bazı widget'lar bu ayara rağmen ekran
+    kartını kullanabilir.
   icon_pack:
-    available: Mevcut Simge Paketleri
-    selected: Aktif Simge Paketleri
-    system_description: Windows'tan ve yüklü uygulamalarınızdan çıkarılan simgeler.
+    available: Kullanılabilir simge paketleri
+    selected: Kullanılan simge paketleri
+    system_description: Windows'tan ve yüklü uygulamalarınızdan alınan simgeler.
     system_name: Sistem
-    user_description: Simge düzenleyiciyi kullanarak özelleştirdiğiniz simgeler.
-    user_name: Özel Simgeler
+    user_description: Simge düzenleyiciyle değiştirdiğiniz simgeler.
+    user_name: Özel simgeler
   language: Dil
   monday: Pazartesi
   performance_mode:
-    label: Optimizasyonlar
-    on_battery: Aküde
-    on_energy_saver: Enerji tasarrufu üzerine
+    label: Tasarruf modu
+    on_battery: Pildeyken
+    on_energy_saver: Enerji tasarrufu açıkken
     options:
-      disabled: Engelli
-      extreme: Aşırı
-      minimal: Minimal
-    plugged: Tıkalı veya şarj
-  polling_interval: Sistem yoklama aralığı
+      disabled: Kapalı
+      extreme: En yüksek (animasyonsuz)
+      minimal: Hafif
+    plugged: Prizdeyken veya şarj olurken
+  polling_interval: Sistem bilgisi yenileme aralığı
   polling_interval_description: >-
-    Seelen UI'nin CPU, RAM, ağ ve disk etkinliği gibi sistem kaynaklarını ne
-    sıklıkta (saniye cinsinden) kontrol ettiği. Daha küçük bir sayı, daha sık
-    güncelleme ancak biraz daha yüksek kaynak kullanımı anlamına gelir.
+    İşlemci, bellek, ağ ve disk bilgisinin kaç saniyede bir yenileneceği. Küçük
+    sayı daha sık yenileme, ama biraz daha fazla kaynak kullanımı demektir.
   saturday: Cumartesi
-  start_of_week: Hafta Başı
-  startup: Başlangıçta çalıştır
+  seconds_on_hover: Fare saatin üstündeyken saniyeyi göster
+  seconds_on_hover_description: >-
+    Saniye yalnızca o sırada sayılır. Fareyi çekince sayaç durur, bilgisayara
+    yük bindirmez.
+  start_of_week: Haftanın ilk günü
+  startup: Bilgisayar açılınca başlasın
   sunday: Pazar
-  suspend_on_game_mode: Widget'ları Oyun Modunda askıya alın
+  game_mode: Oyun Modu
+  game_mode_description: >-
+    Animasyonları kapatır, duvar kağıdı dönüşü ile pencere önizlemelerini
+    durdurur, bildirimleri sessize alır ve kullanılmayan belleği boşaltır.
+  suspend_on_game_mode: Oyun Modu'nda widget'ları kapat
   suspend_on_game_mode_description: >-
-    Windows Oyun Modu etkinken, oyun için CPU ve bellek boşaltmak amacıyla tüm
-    widget web görünümleri yok edilir. Oyun Modu sona erdiğinde widget'lar
-    otomatik olarak geri yüklenir.
+    Windows Oyun Modu veya tam ekran bir oyun açıkken widget'lar kapatılır,
+    böylece işlemci ve bellek oyuna kalır. Oyundan çıkınca widget'lar otomatik
+    olarak geri gelir.
   theme:
-    available: Mevcut Temalar
-    selected: Aktif Temalar
-global: Küresel
+    available: Kullanılabilir temalar
+    selected: Kullanılan temalar
+  theme_color: Tema rengi
+  theme_color_custom: Kendi seçtiğim renk
+  theme_color_description: >-
+    Düğmeler, kaydırıcılar ve seçili öğeler bu renkte olur. Kendi renginizi veya
+    duvar kağıdını seçerseniz Windows'un vurgu rengi de değişir.
+  theme_color_theme: Temanın kendi rengi
+  theme_color_wallpaper: Duvar kağıdından
+global: Tüm widget'lar
 header:
   labels:
-    config: Konfigürasyonlar
+    config: Ayarlar
     developer: Geliştiriciler için
-    extras: Ekstralar
+    extras: Diğer
     general: Genel
-    home: Ana Sayfa
-    iconpack: Simge Paketleri
+    helpers: Yardımcı programlar
+    home: Ana sayfa
+    iconpack: Simge paketleri
     monitors: Monitörler
     plugin: Eklentiler
-    resources: Kaynaklar
+    resources: İçerikler
     security: Güvenlik
     session: Hesap
     shortcuts: Kısayollar
-    soundpack: Ses Paketleri
-    specific_apps: Uygulamaya Göre Ayarlar
+    soundpack: Ses paketleri
+    specific_apps: Uygulamaya özel ayarlar
     theme: Temalar
-    virtual_desk: Sanal Masaüstleri
-    wallpaper: Duvar Kağıtları
+    virtual_desk: Sanal masaüstleri
+    wallpaper: Duvar kağıtları
     widget: Widget'lar
+helpers:
+  actions:
+    brightness_down: Parlaklığı azalt
+    brightness_up: Parlaklığı artır
+    capture_region: Alan seçip görüntüsünü al
+    free_memory: Belleği boşalt
+    open: Programı aç
+  add: Program ekle
+  add_description: Durum çubuğunun ve dock'un sağ tık menüsünden açılır.
+  add_to_menu: Menüye ekle
+  added: Menüdeki programlar
+  args: Parametreler
+  args_description: İsteğe bağlı. Program açılırken ona ne yapacağını söyler.
+  discord:
+    application_id: Uygulama kimliği (Application ID)
+    application_id_description: "Discord, ses kanalını yalnızca kendi hesabında kayıtlı bir uygulamaya gösterir. Kaydı bir kez yapman yeterli, ücretsiz:"
+    connect: Bağlan
+    connection: Bağlantı
+    states:
+      asking: Discord'da açılan pencerede izin ver.
+      closed: Discord kapalı ya da henüz hazır değil. Açılınca kendiliğinden bağlanır.
+      connected: Bağlı.
+      no_application: Kurulmadı. Aşağıya uygulama kimliğini yazıp kaydet.
+      no_permission: Discord'dan izin alınmadı. Bağlan'a bas, Discord'da açılan pencerede izin ver.
+      refused: "Discord izin vermedi: {{reason}}"
+      unknown_application: Discord bu kimliği tanımıyor. Application ID'yi yeniden kopyala.
+    step_copy: General Information sayfasındaki Application ID'yi buraya yapıştır. Client Secret gerekmiyor, onu kimseye verme.
+    step_create: Discord'un sitesinde New Application'a bas, adını AVE UI koy.
+    step_oauth: OAuth2 sayfasında Public Client'ı aç, Redirects bölümüne http://localhost ekleyip kaydet.
+    title: Discord ses kanalı
+  elevated: Yönetici olarak çalıştır
+  elevated_description: Windows her seferinde izin ister.
+  known:
+    brightness: Harici monitörlerin parlaklığını değiştirir.
+    disk: Diskte neyin yer kapladığını gösterir.
+    memory: Belleği boşaltır, istersen kendiliğinden de yapar.
+    screenshot: Ekran görüntüsü alır, ekranı kaydeder.
+    search: Yazdıkça bilgisayardaki dosyaları bulur.
+    uninstall: Programları, geride bıraktıkları dosyalarla birlikte kaldırır.
+  memory: Kullanılmayan belleği boşalt
+  memory_description: Programların kullanmadan tuttuğu belleği geri alır. Programlar bir an yavaşlayabilir, bu yüzden oyun oynarken yapma.
+  memory_failed: "Boşaltılamadı: {{error}}"
+  memory_free: Boşalt
+  memory_freed: "{{amount}} GB boşaltıldı."
+  name: Ad
+  open_site: Sitesini aç
+  pick_file: Dosya seç...
+  suggested: Menüye ekleyebileceğin programlar
+  try: Dene
 home:
-  new_resources: Yeni Kaynaklar
-inherit: Devral
-inProgress: Devam Ediyor...
+  new_resources: Yeni içerikler
+inherit: Genel ayar
+inProgress: Sürüyor...
 insert: Ekle
 join_us: Bize katılın!
 loading: Yükleniyor...
 miscellaneous: Çeşitli
 monitors_configurations:
   label: Monitör {{index}}
-more: Daha Fazla
-'no': HAYIR
+  resolution: Çözünürlük
+more: Daha fazla
+'no': Hayır
 open: Aç
-quit: Çıkış
+quit: Çık
 remove: Kaldır
-reset_all_to_default: Tümünü varsayılan değerlere sıfırla
-reset_configurations: Yapılandırmaları sıfırla
-reset_to_default: Varsayılan değere sıfırla
+reset_all_to_default: Tümünü varsayılana döndür
+reset_configurations: Ayarları sıfırla
+reset_to_default: Varsayılana döndür
 resources:
-  affected_widgets: Etkilenen Widget'lar
-  app_outdated: >-
-    Bu kaynağın düzgün çalışması için Seelen UI'nin daha yeni bir sürümü
-    gerekir.
-  coming_soon: Yakında gelecek
-  corrupted_wallpaper: Küçük resim çıkarılamadı - bozuk veya desteklenmeyen video biçimi
-  delete: Kaynağı Sil
-  discover: Daha fazla kaynak keşfedin
-  has_update: Bir güncelleme mevcuttur
-  high_impact: Performans üzerinde yüksek etki
-  import_wallpapers: Yerel duvar kağıtlarını içe aktarma
-  included_plugins: Dahil Edilen Eklentiler
+  affected_widgets: Etkilediği widget'lar
+  app_outdated: Bu içeriğin düzgün çalışması için Seelen UI'ın daha yeni bir sürümü gerekir.
+  check_updates: Güncellemeleri denetle
+  check_updates_failed: Güncellemeler denetlenemedi.
+  coming_soon: Yakında
+  corrupted_wallpaper: Küçük resim oluşturulamadı, video bozuk veya biçimi desteklenmiyor
+  delete: İçeriği sil
+  discover: Daha fazla içerik keşfedin
+  has_update: Güncelleme var
+  high_impact: Performansı çok etkiler
+  import_wallpapers: Bilgisayardan duvar kağıdı ekle
+  included_plugins: İçindeki eklentiler
+  load_from_file: Dosyadan yükle
+  load_from_file_description: İndirdiğiniz .slu dosyasındaki temayı, eklentiyi veya widget'ı ekler.
   modified: Değiştirildi
-  open_folder: Kaynak klasörünü aç
-  outdated: >-
-    Bu kaynak Seelen UI'nin eski bir sürümü için tasarlanmıştır ve düzgün
-    çalışmayabilir.
+  open_folder: İçerik klasörünü aç
+  outdated: Bu içerik Seelen UI'ın eski bir sürümü için yapılmış, düzgün çalışmayabilir.
   see_on_website: Web sitesinde gör
-  update_now: Güncelleme
-  updates_available: Güncellemeler Mevcut
-  updates_available_description: Aşağıdaki kaynaklarda güncellemeler mevcut.
+  up_to_date: Her şey güncel.
+  update_now: Güncelle
+  updates_available: Güncellemeler var
+  updates_available_description: Şu içeriklerin yeni sürümü var.
 review_request:
   not_now: Şimdi değil
-  sure: Elbette!
-  title: Seelen kullanıcı arayüzünden memnun musunuz?
+  sure: Tabii!
+  title: Seelen UI'ı beğendiniz mi?
 save: Kaydet
-save_and_restart: Kaydet ve Yeniden Başlat
-search: Aramak
+save_and_restart: Kaydet ve yeniden başlat
+save_error: Ayarlar kaydedilemedi
+search: Ara
 security:
-  empty: Henüz hiçbir widget iznine izin verilmedi veya reddedilmedi.
+  empty: Henüz hiçbir widget'ın izin isteğini yanıtlamadınız.
   perms:
-    kill_processes: Uygulamaları kapatmaya zorla
-    manage_app_windows: Diğer uygulamaların pencerelerini kontrol edin
-    modify_configuration: Seelen kullanıcı arayüzü yapılandırmasını değiştirin
-    open_file: Dosyaları aç
-    run: Programları çalıştır
-see_more: Daha Fazla Gör
+    kill_processes: Uygulamaları zorla kapatma
+    manage_app_windows: Diğer uygulamaların pencerelerini yönetme
+    modify_configuration: Seelen UI ayarlarını değiştirme
+    open_file: Dosya açma
+    run: Program çalıştırma
+see_more: Daha fazlasını gör
+select_file: Dosya seçin...
 session:
-  logout: Oturumu Kapat
-  plan: Planı
+  logout: Oturumu kapat
+  plan: Plan
   sign_in: Oturum aç
-  sign_in_hint: Güvenli bir şekilde oturum açabilmeniz için tarayıcınız açılacaktır.
-  upgrade_to: 'Şuna yükselt:'
+  sign_in_hint: Güvenle oturum açmanız için tarayıcınız açılacak.
+  upgrade_to: 'Yükselt:'
 shortcuts:
-  disabled_tooltip: Widget ve kısayolları devre dışı bırakıldı
-  duplicate_error: Çakışan kısayollar algılandı
+  disabled_tooltip: Bu widget ve kısayolları kapalı
+  duplicate_error: Çakışan kısayollar var
   duplicate_error_hint: >-
-    Bazı kısayollar birden fazla eyleme atanır. Çakışan widget'lardan birini
-    devre dışı bırakın veya çözümlemek için yinelenen anahtar bağlamayı yeniden
-    atayın.
-  enable: Dahili kısayol sistemini etkinleştirin
-  enable_tooltip: >-
-    Seelen UI istemcisini kullanarak kendi kısayol sisteminizi uygulayacaksanız
-    devre dışı bırakın
+    Bazı kısayollar birden fazla işleme atanmış. Çakışan widget'lardan birini
+    kapatın veya tekrar eden kısayolu değiştirin.
+  enable: Yerleşik kısayolları kullan
+  enable_tooltip: Kendi kısayol sisteminizi Seelen UI istemcisiyle kuracaksanız kapatın
   labels:
-    create_new_workspace: Yeni çalışma alanı oluşturun
-    create_new_workspace_row: Yeni Çalışma Alanı Satırı Oluştur
-    destroy_current_workspace: Mevcut çalışma alanını yok et
-    misc_force_quit: Çıkarma
-    misc_force_restart: Yeniden Başlatmaya Zorla
-    move_to_workspace: Çalışma Alanına Taşın {{0}}
-    pause_toggle: Duraklatma/Devam Etme Kısayolları
-    send_to_next_workspace: Pencereyi Sonraki Çalışma Alanına Gönder
-    send_to_previous_workspace: Pencereyi Önceki Çalışma Alanına Gönder
-    send_to_workspace: Çalışma Alanına Gönder {{0}}
-    send_to_workspace_down: Pencereyi Aşağıdaki Çalışma Alanına Gönder
-    send_to_workspace_up: Pencereyi Yukarıdaki Çalışma Alanına Gönder
-    switch_to_next_workspace: Sonraki çalışma alanına geçin
-    switch_to_previous_workspace: Önceki çalışma alanına geçin
-    switch_to_workspace_down: Aşağıdaki Çalışma Alanına Geçin
-    switch_to_workspace_up: Yukarıdaki Çalışma Alanına Geç
-    switch_workspace: Çalışma alanına geç {{0}}
-  readonly_tooltip: Bu salt okunur bir kısayol
-  reset: Varsayılanlara sıfırlayın
+    create_new_workspace: Yeni sanal masaüstü oluştur
+    create_new_workspace_row: Yeni sanal masaüstü satırı oluştur
+    destroy_current_workspace: Geçerli sanal masaüstünü sil
+    misc_force_quit: Seelen UI'ı zorla kapat
+    misc_force_restart: Seelen UI'ı zorla yeniden başlat
+    move_to_workspace: Pencereyle birlikte {{0}}. sanal masaüstüne geç
+    pause_toggle: Kısayolları duraklat veya sürdür
+    send_to_next_workspace: Pencereyi sonraki sanal masaüstüne gönder
+    send_to_previous_workspace: Pencereyi önceki sanal masaüstüne gönder
+    send_to_workspace: Pencereyi {{0}}. sanal masaüstüne gönder
+    send_to_workspace_down: Pencereyi alttaki sanal masaüstüne gönder
+    send_to_workspace_up: Pencereyi üstteki sanal masaüstüne gönder
+    switch_to_next_workspace: Sonraki sanal masaüstüne geç
+    switch_to_previous_workspace: Önceki sanal masaüstüne geç
+    switch_to_workspace_down: Alttaki sanal masaüstüne geç
+    switch_to_workspace_up: Üstteki sanal masaüstüne geç
+    switch_workspace: '{{0}}. sanal masaüstüne geç'
+  readonly_tooltip: Bu kısayol değiştirilemez
+  reset: Varsayılana döndür
 sides:
   bottom: Alt
   left: Sol
   right: Sağ
   top: Üst
 toolbar:
-  auto_hide: Otomatik Gizle
-  auto_hide_touch_disabled: Otomatik gizleme dokunmatik ekranlı cihazlarda kullanılamaz
-  delay_to_hide: Gizleme gecikmesi
-  delay_to_show: Gösterme gecikmesi
-  dock_side: Pozisyon
-  enable: Araç Çubuğunu Etkinleştir
+  native: Yerel Rust çubuğu (Deneysel)
+  native_description: >-
+    İnce çubuğu web motoru yerine AVE UI'ın kendisi çizer, daha az bellek
+    kullanır. Çubuklar birleşik değilken ve AVE temalarıyla çalışır. Henüz
+    eksik: tepsi simgeleri, Discord düğmeleri, bellek boşaltma ve tekerlekle ses
+    ayarı tepki vermez. Açılışta çökerse bir sonraki açılışta web çubuğu gelir.
+  merged: Durum çubuğu dock ile birleşik. Buradaki ayarlar, ikisini ayırdığınızda yeniden kullanılır.
+  auto_hide: Otomatik gizle
+  auto_hide_touch_disabled: Dokunmatik ekranlı cihazlarda otomatik gizleme kullanılamaz
+  delay_to_hide: Gizlenme gecikmesi
+  delay_to_show: Görünme gecikmesi
+  dock_side: Konum
+  enable: Durum çubuğunu kullan
   hide_mode:
     always: Her zaman
-    never: Asla
-    on_overlap: Üst üste binme durumunda
-  item_size: Ürün Boyutu
-  label: Araç Çubuğu
-  margin: Kenar Boşluğu Boyutu
-  padding: Dolgu Boyutu
+    never: Hiçbir zaman
+    on_overlap: Üzerine pencere gelince
+  item_size: Öğe boyutu
+  items:
+    add: Ekle
+    add_placeholder: Eklenecek öğeyi seç
+    available_title: Eklenebilir öğeler
+    compact_short: Küçük
+    custom_item: Özel öğe
+    empty: Burada öğe yok
+    full_short: Tam
+    hint_when_discord: Discord açıkken görünür
+    hint_when_playing: Bir şey çalarken görünür
+    move_down: Aşağı taşı
+    move_up: Yukarı taşı
+    remove: Kaldır
+    restore: Sıfırla
+    search_placeholder: Öğe ara...
+    status_title: Çubuktaki durum öğeleri
+    title: Çubuk öğeleri
+    use_compact: Küçük görünüme geç
+    use_full: Tam görünüme geç
+    zone:
+      center: Orta
+      left: Sol
+      right: Sağ
+  label: Durum çubuğu
+  margin: Dış boşluk
+  padding: İç boşluk
   placeholder: {}
+  show_on_shell_focus: Başlat menüsü veya masaüstü öndeyken göster
 update:
-  available: Güncelleme Mevcut!
+  available: Güncelleme var!
   channel: Güncelleme kanalı
   downloading: İndiriliyor...
 wall:
   blur: Bulanıklık
-  cancel: İptal etmek
-  close: Kapalı
-  collection_name: Koleksiyon Adı
+  cancel: İptal
+  change_from_desktop: Masaüstünden değiştir
+  change_from_desktop_description: >-
+    Masaüstünün boş bir yerine çift tıklayınca ya da masaüstünün sağ tık
+    menüsünden seçince sonraki duvar kağıdına geçer.
+  close: Kapat
+  collection_name: Koleksiyon adı
   collections: Koleksiyonlar
   contrast: Kontrast
-  corrupted_wallpapers_message: 'Bozuk duvar kağıtları, şunları silmeyi düşünün:'
-  coverage_pause_threshold: Duraklatma eşiği (pencere kapsamı)
-  create: Yaratmak
-  create_collection: Koleksiyon Oluştur
+  corrupted_wallpapers_message: 'Bozuk duvar kağıtları var, bunları silebilirsiniz:'
+  coverage_pause_threshold: Pencereler ekranın ne kadarını kaplayınca duraklasın
+  create: Oluştur
+  create_collection: Koleksiyon oluştur
   default_collection: Varsayılan duvar kağıdı veya koleksiyon
   default_collection_description: >-
-    Belirli bir geçersiz kılma ayarı olmayan tüm monitörlere ve çalışma
-    alanlarına uygulanır.
-  delete_collection: Koleksiyonu Sil
-  edit_collection: Koleksiyonu Düzenle
-  extend: Birincil'i genişlet
+    Kendine özel ayarı olmayan tüm monitörlerde ve sanal masaüstlerinde
+    kullanılır.
+  delete_collection: Koleksiyonu sil
+  edit_collection: Koleksiyonu düzenle
+  extend: Tek resmi tüm monitörlere yay
   fit:
-    contain: Konteyner
-    cover: Kapak
-    fill: Doldur
-  flipHorizontal: Yatay Çevirme
-  flipVertical: Dikey Çevirme
-  generating_thumbnails: Duvar Kağıdı Küçük Resimleri Oluşturma
+    contain: Sığdır (kırpmaz)
+    cover: Doldur (kenarları kırpar)
+    fill: Uzat (oranı bozar)
+  flipHorizontal: Yatay çevir
+  flipVertical: Dikey çevir
+  generating_thumbnails: Küçük resimler oluşturuluyor
   hours: saat
-  interval: Duvar kağıdı değiştirme aralığı
+  interval: Duvar kağıdını değiştirme aralığı
+  managed_by_system: >-
+    Arka planı şu an Windows yönetiyor. Bu liste yalnızca arka planı Seelen UI
+    yönetirken kullanılır.
+  manager: Arka planı yöneten
+  manager_description: >-
+    Windows kendi duvar kağıdını ve slayt gösterisini kullanır. Seelen UI video
+    da oynatır ve koleksiyonlarla çalışır.
   minutes: dakika
-  monitor_collection: Monitör Koleksiyonu
-  multimonitor_behaviour: Çoklu Monitör Davranışı
-  muted: Video sesini kapat
-  no_background: Boş slayt gösterisi, tema arka planı kullanılıyor.
-  no_collections: >-
-    Henüz koleksiyon oluşturulmadı. Bir tane oluşturmak için + düğmesine
-    tıklayın.
-  objectFit: Arka Plan Uyumu
-  objectPosition: Arka Plan Pozisyonu
-  overlayColor: Kaplama Rengi
-  overlayMixBlendMode: Kaplama Karışım Karışım Modu
-  per_monitor: Monitör başına
-  per_monitor_config: Monitör Başına Yapılandırma
+  monitor_collection: Bu monitörün koleksiyonu
+  multimonitor_behaviour: Birden çok monitör varsa
+  muted: Videonun sesini kapat
+  no_background: Slayt gösterisi boş, temanın arka planı kullanılıyor.
+  no_collections: Henüz koleksiyon yok. Oluşturmak için + düğmesine tıklayın.
+  objectFit: Ekrana sığdırma
+  objectPosition: Resmin konumu
+  overlayColor: Katman rengi
+  overlayMixBlendMode: Katmanın karışma biçimi
+  per_monitor: Her monitöre ayrı
+  per_monitor_config: Monitöre özel ayarlar
   playback: Oynatma hızı
   position:
     bottom: Alt
-    center: Merkez
+    center: Orta
     left: Sol
-    right: Doğru.
+    right: Sağ
     top: Üst
   processing_video: Video işleniyor
-  random: Rastgele slayt gösterisi
+  random: Karışık sırayla göster
   saturation: Doygunluk
   seconds: saniye
-  select_collection: Koleksiyon Seç
-  show_paused_message: Duraklatılmış mesajı göster
-  thumbnail_generation_complete: Küçük Resim Oluşturma Tamamlandı
-  thumbnail_generation_finished: Küçük resim oluşturma başarıyla tamamlandı
-  use_accent_color: Duvar kağıdı vurgu rengini kullan
-  wallpaper_collection: Duvar Kağıdı Koleksiyonu
-  wallpaper_settings: Duvar Kağıdı Ayarları
-  wallpapers: Duvar Kağıtları
-  wallpapers_and_collections: Duvar Kağıtları ve Koleksiyonlar
-  withOverlay: Kaplama ile
+  select_collection: Koleksiyon seçin
+  show_paused_message: Duraklatılınca mesaj göster
+  system_settings: Resimler, süre ve karışık sıra
+  system_settings_description: Bunlar Windows'un kendi arka plan sayfasında seçilir.
+  thumbnail_generation_complete: Küçük resimler hazır
+  thumbnail_generation_finished: Küçük resimlerin hepsi oluşturuldu
+  use_accent_color: Tema rengini duvar kağıdından al
+  use_accent_color_description: >-
+    Duvar kağıdı değişince temanın ve Windows'un vurgu rengi de ona uyar.
+  wallpaper_collection: Duvar kağıdı koleksiyonu
+  wallpaper_settings: Duvar kağıdı ayarları
+  wallpapers: Duvar kağıtları
+  wallpapers_and_collections: Duvar kağıtları ve koleksiyonlar
+  withOverlay: Üzerine renk katmanı ekle
 weg:
-  auto_hide: Otomatik Gizle
-  auto_hide_touch_disabled: Otomatik gizleme dokunmatik ekranlı cihazlarda kullanılamaz
-  delay_to_hide: Gizleme gecikmesi
-  delay_to_show: Gösterme gecikmesi
+  auto_hide: Otomatik gizle
+  auto_hide_touch_disabled: Dokunmatik ekranlı cihazlarda otomatik gizleme kullanılamaz
+  delay_to_hide: Gizlenme gecikmesi
+  delay_to_show: Görünme gecikmesi
   dock_side: Konum
-  filtering: Öğe Filtreleme
+  filtering: Gösterilecek uygulamalar
   gap: Boşluk
+  hidden:
+    description: >-
+      Siz geri getirene kadar gizli kalır. Geri getirmek için bu anahtarı,
+      klavye kısayolunu ya da fareyi ekranın o kenarına götürünce çıkan oku
+      kullanın.
+    label: Dock'u gizle
   hide_mode:
     always: Her zaman
-    never: Asla
-    on_overlap: Üst üste binme durumunda
-  import_error: Görev çubuğu öğeleri içe aktarılamadı
+    never: Hiçbir zaman
+    on_overlap: Üzerine pencere gelince
+  import_error: Windows görev çubuğundaki öğeler alınamadı
   import_from_taskbar:
-    button: Windows Görev Çubuğundan içe aktar
-    label: Sabitlenmiş Öğeleri İçe Aktar
-  import_no_items: Windows görev çubuğunda sabitlenmiş öğe bulunamadı
-  import_success: '{{count}} öğe Windows görev çubuğundan başarıyla içe aktarıldı'
+    button: Windows görev çubuğundan al
+    label: Sabitlenmiş uygulamaları al
+  import_no_items: Windows görev çubuğunda sabitlenmiş uygulama yok
+  import_success: Windows görev çubuğundan {{count}} öğe alındı
   items:
-    gap: Öğeler Arası Boşluk
+    gap: Öğeler arası boşluk
     label: Öğeler
     middle_click_action:
-      close_app: Uygulamayı Kapat
-      label: Orta Tıklama Eylemi
-      open_new_instance: Yeni Örnek Aç
+      close_app: Uygulamayı kapat
+      label: Orta tuşla tıklayınca
+      open_new_instance: Yeni pencere aç
     pinned_visibility:
       always: Her zaman
-      label: Sabitlenmiş Öğelerin Görünürlüğü
-      when_primary: Monitör birincil olduğunda
-    show_instance_counter: Açık pencere sayacını göster
-    show_window_title: Açık pencere başlığını göster (sadece yatay)
-    size: Öğe Boyutu
-    split_windows: Pencereleri Böl (pencere başına bir öğe)
+      label: Sabitlenmiş uygulamalar
+      when_primary: Yalnızca birincil monitörde
+    show_instance_counter: Açık pencere sayısını göster
+    show_window_title: Açık pencerenin başlığını göster (yalnızca yatay çubukta)
+    size: Öğe boyutu
+    split_windows: Her pencereye ayrı simge göster
     temporal_visibility:
       all: Tümü
-      label: Sabitlenmemiş Öğelerin Görünürlüğü
-      on_monitor: Monitörde
-      on_workspace: Çalışma Alanında
-  label: Dock/Görev Çubuğu
-  margin: Kenar Boşluğu
+      label: Sabitlenmemiş açık uygulamalar
+      on_monitor: Yalnızca bu monitördekiler
+      on_workspace: Yalnızca bu sanal masaüstündekiler
+  label: Dock (uygulama çubuğu)
+  margin: Dış boşluk
   mode:
-    full_width: Tam ekran genişliği
-    min_content: Olabildiğince küçük
-  padding: İç Boşluk
+    full_width: Ekran genişliğinde
+    min_content: İçeriği kadar
+  padding: İç boşluk
   reveal_on_attention:
-    label: Bir uygulama ilgi istediğinde göster
-    never: Asla
+    label: Bir uygulama dikkat isteyince göster
+    never: Hiçbir zaman
     until_activated: Uygulama açılana kadar
-    while_flashing: Yanıp sönerken
-  show_end_task: Görev çubuğunda görevi sonlandırmayı göster
+    while_flashing: Yanıp söndüğü sürece
+  show_end_task: Sağ tık menüsünde "Görevi sonlandır" seçeneğini göster
+  show_on_shell_focus: Başlat menüsü veya masaüstü öndeyken göster
+  single_bar:
+    description: >-
+      Ekran genişliğinde tek bir çubuk olur. Uygulamaların yanında durum
+      çubuğunun öğeleri de (kullanıcı menüsü, ses, bildirimler, saat...) durur.
+    label: Durum çubuğuyla birleştir
+    only_horizontal: Yalnızca dock ekranın üstünde veya altındayken kullanılabilir
   width: Genişlik
 welcome:
-  give_a_review: Yorum Yapın
+  give_a_review: Değerlendirin
   message: >-
     Seelen UI, Windows için ücretsiz ve açık kaynaklı bir masaüstü ortamıdır.
-    Burada masaüstünüzün nasıl görüneceği ve nasıl davranacağı üzerinde tam
-    kontrole sahip olursunuz; böylece her ayrıntıyı iş akışınıza ve stilinize
-    uyacak şekilde özelleştirebilirsiniz.
-  ok: Haydi başlayalım!
+    Masaüstünüzün görünümünü ve davranışını buradan yönetebilir, her ayrıntıyı
+    kendi düzeninize ve tarzınıza göre ayarlayabilirsiniz.
+  ok: Başlayalım!
   review: >-
-    Seelen kullanıcı arayüzünü kullanmaktan hoşlanıyorsanız mağazaya bir
-    inceleme bırakmayı düşünün; geri bildiriminiz projenin büyümesine ve
+    Seelen UI'ı beğendiyseniz mağazada değerlendirin. Görüşleriniz projenin
     gelişmesine yardımcı olur.
-  title: Seelen kullanıcı arayüzüne hoş geldiniz!
+  title: Seelen UI'a hoş geldiniz!
 widget:
-  add_workspace_override: Bir çalışma alanını geçersiz kıl
-  default_instance: Varsayılan Örnek
-  default_instance_hint: Her zaman etkindir, kök widget yapılandırmasını kullanır
-  enable: Bu widget'ı etkinleştir
-  enable_for_monitor: Bu monitörde etkinleştir
-  extra_instances: Ekstra Örnekler
-  instance: Misal
-  instances: Örnekler
-  remove_workspace_override: Geçersiz kılmayı kaldır (monitörden devral)
-  select_workspace: Bir çalışma alanı seçin
+  add_workspace_override: Bir sanal masaüstüne özel ayar ekle
+  default_instance: Varsayılan kopya
+  default_instance_hint: Her zaman açıktır, widget'ın ana ayarlarını kullanır
+  enable: Bu widget'ı kullan
+  enable_for_monitor: Bu monitörde kullan
+  extra_instances: Ek kopyalar
+  instance: Kopya
+  instances: Kopyalar
+  remove_workspace_override: Özel ayarı kaldır (monitörün ayarı kullanılır)
+  select_workspace: Sanal masaüstü seçin
   workspace_fallback_name: Masaüstü {{0}}
-  workspace_overrides: Çalışma alanı geçersiz kılmaları
+  workspace_overrides: Sanal masaüstüne özel ayarlar
   workspace_row: '{{0}}. satır'
 wm:
   animations:
-    duration: Animasyon Süresi (MS)
-    ease_function: Animasyon kolaylaştırma işlevi
-    enable: Pencerenin animasyonlarını etkinleştirin
-  author: Yazar
-  auto_stack: Uygulama kategorisine göre otomatik yığın
+    duration: Animasyon süresi (ms)
+    ease_function: Animasyon eğrisi
+    enable: Pencere animasyonlarını kullan
+  author: Hazırlayan
+  auto_stack: Aynı kategorideki uygulamaları tek yığında topla
   border:
-    enable: Pencere Kenarlığını Etkinleştir
-    offset: Kenar Ofseti
-    width: Kenar Genişliği
+    enable: Pencere kenarlığını göster
+    offset: Kenarlığın uzaklığı
+    width: Kenarlık kalınlığı
   description: Açıklama
-  drag_behavior: Sürükleme Davranışı
+  drag_behavior: Pencere sürüklenince
   drag_behavior_options:
-    sort: Sırala (sürüklerken pencereleri yeniden sıralayın)
-    swap: Değiştir (sürükleme ucunda pencereleri değiştir)
+    sort: Sırala (sürüklerken pencerelerin sırası değişir)
+    swap: Değiştir (bırakınca iki pencere yer değiştirir)
   floating:
-    height: Yüzer Pencere Yüksekliği
-    title: Yüzen Pencere Boyutu
-    width: Yüzen Pencere Genişliği
-  layout: Düzen
-  resize_delta: Yeniden Boyutlandırma Değişimi (%)
-  space_between_containers: Konteynerler Arası Boşluk
-  stack_bar_visibility: Yığın Çubuğu Görünürlüğü
+    height: Serbest pencere yüksekliği
+    title: Serbest pencere boyutu
+    width: Serbest pencere genişliği
+  layout: Pencere düzeni
+  resize_delta: Boyutlandırma adımı (%)
+  space_between_containers: Pencereler arası boşluk
+  stack_bar_visibility: Yığın çubuğu
   stack_bar_visibility_options:
-    always: Her zaman
-    as_needed: Gerektiğinde
-  workspace_offset: Çalışma Alanları Uzaklıkları (Kenar Boşlukları)
-  workspace_padding: Çalışma Alanları İç Boşluğu
+    always: Her zaman göster
+    as_needed: Gerekince göster
+  workspace_offset: Ekran kenarından uzaklık (dış boşluk)
+  workspace_padding: Sanal masaüstü iç boşluğu
 'yes': Evet

@@ -1,6 +1,7 @@
 mod bluetooth;
 mod clipboard;
 mod components;
+mod discord;
 mod fonts;
 mod jump_list;
 mod language;
@@ -25,6 +26,7 @@ mod window_state;
 pub use bluetooth::*;
 pub use clipboard::*;
 pub use components::*;
+pub use discord::*;
 pub use fonts::*;
 pub use jump_list::*;
 pub use language::*;

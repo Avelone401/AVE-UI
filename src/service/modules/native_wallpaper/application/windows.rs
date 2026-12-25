@@ -1,10 +1,12 @@
+use std::time::{Duration, Instant};
+
 use slu_utils::windows::{Com, WindowsString};
 use windows::{
     Win32::{
-        Foundation::COLORREF,
+        Foundation::{COLORREF, E_UNEXPECTED},
         System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree},
         UI::Shell::{
-            Common::ITEMIDLIST, DESKTOP_SLIDESHOW_OPTIONS, DESKTOP_WALLPAPER_POSITION,
+            Common::ITEMIDLIST, DESKTOP_SLIDESHOW_OPTIONS, DESKTOP_WALLPAPER_POSITION, DSD_FORWARD,
             DSO_SHUFFLEIMAGES, DSS_SLIDESHOW, DWPOS_FILL, DesktopWallpaper, IDesktopWallpaper,
             ILFree, SHCreateShellItemArrayFromIDLists, SHParseDisplayName, SIGDN_FILESYSPATH,
         },
@@ -17,6 +19,10 @@ use crate::{
     modules::native_wallpaper::domain::{NativeWallpaperSystem, OriginalWallpaper, Slideshow},
 };
 
+/// While an image is being changed the slideshow can't advance again, it takes around a second.
+const CHANGE_LIMIT: Duration = Duration::from_secs(5);
+const CHANGE_RETRY: Duration = Duration::from_millis(50);
+
 /// `IDesktopWallpaper` lives in explorer, so a new instance is created on each call: a cached one
 /// would be disconnected by an explorer restart.
 pub struct WindowsNativeWallpaper;
@@ -26,10 +32,14 @@ impl WindowsNativeWallpaper {
         Ok(Com::create_instance(&DesktopWallpaper)?)
     }
 
+    fn has_slideshow(api: &IDesktopWallpaper) -> Result<bool> {
+        let status = unsafe { api.GetStatus()? };
+        Ok(status.0 & DSS_SLIDESHOW.0 != 0)
+    }
+
     /// `None` if no slideshow is running.
     fn slideshow(api: &IDesktopWallpaper) -> Result<Option<Slideshow>> {
-        let status = unsafe { api.GetStatus()? };
-        if status.0 & DSS_SLIDESHOW.0 == 0 {
+        if !Self::has_slideshow(api)? {
             return Ok(None);
         }
 
@@ -152,6 +162,24 @@ impl NativeWallpaperSystem for WindowsNativeWallpaper {
             unsafe { ILFree(Some(pidl as _)) };
         }
         result
+    }
+
+    fn is_slideshow_running(&self) -> Result<bool> {
+        Self::has_slideshow(&self.api()?)
+    }
+
+    fn advance_slideshow(&self) -> Result<()> {
+        let api = self.api()?;
+        let start = Instant::now();
+        loop {
+            // it isn't possible to choose the monitor nor to go back, both are not implemented
+            match unsafe { api.AdvanceSlideshow(PCWSTR::null(), DSD_FORWARD) } {
+                Err(err) if err.code() == E_UNEXPECTED && start.elapsed() < CHANGE_LIMIT => {
+                    std::thread::sleep(CHANGE_RETRY);
+                }
+                result => return Ok(result?),
+            }
+        }
     }
 
     fn set_wallpaper(&self, monitor: Option<&str>, wallpaper: &str) -> Result<()> {

@@ -1,0 +1,348 @@
+/*
+ * The rules shared by the AVE looks (`src/static/themes/ave-*`).
+ *
+ * A look only sets the `--ave-*` variables and its `color-scheme`, it never writes a selector.
+ * This way every look covers the same widgets, and a fix made here reaches all of them.
+ *
+ * - Colors have to be written as `#rrggbb`, the test in `src/background/resources/ave_looks.rs`
+ *   reads them to check that every text stays readable (4.5:1).
+ * - `assets/art.webp` is drawn behind the text of the start menu and the popups. It's already
+ *   faded into the surface color of the look, so it needs no veil and it's covered by that test.
+ * - The bar and the dock are fully opaque, otherwise Windows can't sharpen their text (ClearType).
+ */
+
+:root {
+  --ave-accent-fill: var(--ave-accent);
+  // focus rings and the small signs drawn on a surface
+  --ave-mark: var(--ave-accent);
+  --ave-on-danger: #ffffff;
+  --ave-progress: var(--ave-accent);
+
+  --ave-bar: var(--ave-surface);
+  --ave-bar-line: var(--ave-border);
+  --ave-bar-weight: 500;
+
+  --ave-button: var(--ave-elevated);
+  --ave-button-text: var(--ave-text);
+  --ave-button-text-hover: var(--ave-accent-text);
+  --ave-input: var(--ave-sunken);
+
+  --ave-border-width: 1px;
+  --ave-border-style: solid;
+  --ave-bevel: inset 0 0 0 0 transparent;
+  // 0 makes every corner square, 1 keeps the rounding of the default theme
+  --ave-round: 1;
+
+  // the popups leave a 10px margin for their shadow, `m` can't be larger than that
+  --ave-shadow-s: 0 1px 3px rgb(0 0 0 / 20%);
+  --ave-shadow-m: 0 2px 8px rgb(0 0 0 / 30%);
+  --ave-shadow-l: 0 8px 28px rgb(0 0 0 / 45%);
+
+  --ave-font: system-ui;
+  // names of the apps in the start menu, smaller for wide fonts
+  --ave-label-size: 0.8rem;
+  --ave-art-position: center;
+}
+
+:root {
+  // The design tokens live outside of any layer, a theme can only replace them with `!important`.
+  --color-gray-25: light-dark(var(--ave-elevated), var(--ave-sunken)) !important;
+  --color-gray-50: var(--ave-surface) !important;
+  --color-gray-75: light-dark(var(--ave-sunken), var(--ave-elevated)) !important;
+  --color-gray-100: var(--ave-chrome) !important;
+  --color-gray-200: var(--ave-border) !important;
+  --color-gray-300: var(--ave-scrollbar) !important;
+  --color-gray-400: var(--ave-border-strong) !important;
+  --color-gray-500: var(--ave-text-muted) !important;
+  --color-gray-600: var(--ave-text-muted) !important;
+  --color-gray-700: var(--ave-text-secondary) !important;
+  --color-gray-800: var(--ave-text) !important;
+  --color-gray-900: var(--ave-text) !important;
+
+  --color-red-100: var(--ave-danger-tint) !important;
+  --color-red-400: var(--ave-danger) !important;
+  --color-red-600: var(--ave-danger) !important;
+  --color-orange-400: var(--ave-warning) !important;
+  --color-yellow-800: var(--ave-warning) !important;
+  --color-green-400: var(--ave-success) !important;
+
+  --system-accent-color: var(--ave-mark) !important;
+  --system-accent-light-color: var(--ave-accent) !important;
+  --system-accent-dark-color: var(--ave-accent) !important;
+  --system-accent-lighter-color: var(--ave-accent-text) !important;
+  --system-accent-darker-color: var(--ave-accent-text) !important;
+  --system-accent-lightest-color: var(--ave-accent-text) !important;
+  --system-accent-darkest-color: var(--ave-accent-text) !important;
+
+  --radius-xs: calc(4px * var(--ave-round)) !important;
+  --radius-s: calc(6px * var(--ave-round)) !important;
+  --radius-m: calc(10px * var(--ave-round)) !important;
+  --radius-l: calc(16px * var(--ave-round)) !important;
+  --radius-full: calc(9999px * var(--ave-round)) !important;
+
+  --shadow-s: var(--ave-shadow-s) !important;
+  --shadow-m: var(--ave-shadow-m) !important;
+  --shadow-l: var(--ave-shadow-l) !important;
+}
+
+:root {
+  --slu-std-fg-color: var(--ave-text);
+  --slu-std-fg-secondary-color: var(--ave-text-secondary);
+  --slu-std-fg-muted-color: var(--ave-text-muted);
+  --slu-std-fg-disabled-color: var(--ave-border-strong);
+
+  --slu-std-bg-dark-color: var(--ave-sunken);
+  --slu-std-bg-color: var(--ave-surface);
+  --slu-std-bg-light-color: var(--ave-elevated);
+
+  --slu-std-ui-color: var(--ave-accent);
+  --slu-std-ui-fg-color: var(--ave-on-accent);
+  --slu-std-ui-hover-color: var(--ave-accent-text);
+
+  // solid colors, so the text stays readable whatever is under them
+  --slu-std-ui-hover-overlay: var(--ave-hover);
+  --slu-std-ui-pressed-overlay: var(--ave-pressed);
+  --slu-std-ui-selected-overlay: var(--ave-selected);
+
+  // the dock draws these ones over or around the icons
+  --weg-item-attention-color: color-mix(in srgb, var(--ave-mark) 40%, transparent);
+  --item-border-radius: calc(var(--config-item-size) * 0.25 * var(--ave-round));
+}
+
+body {
+  font-family: var(--ave-font);
+}
+
+*:focus-visible {
+  outline-color: var(--ave-mark);
+}
+
+/* ============== Shared controls ============== */
+
+button[data-skin="default"] {
+  background: var(--ave-button);
+  color: var(--ave-button-text);
+  border: var(--ave-border-width) var(--ave-border-style) var(--ave-border-strong);
+
+  &:hover:enabled {
+    color: var(--ave-button-text-hover);
+  }
+}
+
+button[data-skin="solid"] {
+  background: var(--ave-accent-fill);
+
+  &:hover:enabled {
+    background: var(--ave-accent-hover);
+  }
+}
+
+input[type="text"][data-skin="default"],
+input[type="search"][data-skin="default"],
+input[type="password"][data-skin="default"],
+input[type="email"][data-skin="default"],
+input[type="number"][data-skin="default"],
+input[type="tel"][data-skin="default"],
+input[type="url"][data-skin="default"],
+input[type="color"][data-skin="default"],
+input[type="file"][data-skin="default"],
+select[data-skin="default"] {
+  &:not([data-error="true"]) {
+    border-color: var(--ave-border-strong);
+  }
+
+  &:read-write {
+    background-color: var(--ave-input);
+  }
+
+  &:hover:enabled {
+    border-color: var(--ave-mark);
+  }
+}
+
+::placeholder {
+  color: var(--ave-text-muted);
+}
+
+input[type="range"][data-skin="flat"] {
+  background: var(--ave-sunken);
+  box-shadow: inset 0 0 0 1px var(--ave-border);
+
+  &::-webkit-slider-thumb {
+    box-shadow: -100vw 0 0 100vw var(--ave-progress);
+  }
+
+  &[data-orientation="vertical"]::-webkit-slider-thumb {
+    box-shadow: 0 100vh 0 100vh var(--ave-progress);
+  }
+}
+
+input[type="radio"][data-skin="default"]:checked:hover:enabled,
+input[type="checkbox"][data-skin="default"]:checked:hover:enabled,
+input[type="checkbox"][data-skin="switch"]:checked:hover:enabled {
+  background-color: var(--ave-accent-hover);
+}
+
+input[type="checkbox"][data-skin="switch"]::before {
+  border-radius: calc(50% * min(1, var(--ave-round)));
+}
+
+::picker(select) {
+  border: var(--ave-border-width) var(--ave-border-style) var(--ave-border);
+  background-color: var(--ave-elevated);
+}
+
+/* ============== Bar and dock ============== */
+
+.ft-bar,
+.taskbar {
+  background: var(--ave-bar);
+  background-color: var(--ave-surface);
+  box-shadow: inset 0 0 0 1px var(--ave-bar-line), var(--ave-bevel);
+}
+
+.ft-bar {
+  font-weight: var(--ave-bar-weight);
+
+  &[data-has-margin="true"] {
+    border-radius: calc((var(--config-item-size) + var(--config-padding) * 2) * 0.3 * var(--ave-round));
+  }
+}
+
+// attached to the edge of the screen, only the inner side needs a line
+.ft-bar[data-has-margin="false"],
+.taskbar[data-single-bar="true"] {
+  &.top {
+    box-shadow: inset 0 -1px 0 0 var(--ave-bar-line), var(--ave-bevel);
+  }
+
+  &.bottom {
+    box-shadow: inset 0 1px 0 0 var(--ave-bar-line), var(--ave-bevel);
+  }
+}
+
+.ft-bar-item-clickable,
+.ft-bar-item-content img {
+  border-radius: calc(var(--config-item-size) * 0.3 * var(--ave-round));
+}
+
+.weg-handle {
+  box-shadow: inset 0 0 0 1px var(--ave-bar-line), var(--ave-bevel);
+}
+
+.weg-item-overlay {
+  .weg-item-instance-counter-badge {
+    background-color: var(--ave-text-muted);
+    color: var(--ave-surface);
+  }
+
+  // a short line for the open apps and a longer one for the app in use, a dot is hard to see
+  .weg-item-open-sign {
+    background-color: var(--ave-mark);
+
+    .horizontal & {
+      width: 25%;
+    }
+
+    .vertical & {
+      height: 25%;
+    }
+
+    &.weg-item-open-sign-focused {
+      .horizontal & {
+        width: 60%;
+      }
+
+      .vertical & {
+        height: 60%;
+      }
+    }
+  }
+}
+
+/* ============== Popups, start menu and dialogs ============== */
+
+.slu-std-popover,
+.flyout,
+.task-switcher,
+.power-popup,
+.folder-modal,
+.wm-stack-bar,
+.apps-menu[data-fullscreen="false"] {
+  background-color: var(--ave-surface);
+  border: var(--ave-border-width) var(--ave-border-style) var(--ave-border);
+}
+
+.slu-std-popover:not(.tooltip, .context-menu),
+.apps-menu,
+.task-switcher,
+.power-popup {
+  background-image: var(--theme-asset--art-webp);
+  background-position: var(--ave-art-position);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+// the dialogs carry their own styles outside of any layer
+.dialog {
+  border-radius: var(--radius-m) !important;
+
+  .header .header-close {
+    border-radius: var(--radius-s) !important;
+
+    &:hover {
+      background-color: var(--ave-danger) !important;
+      color: var(--ave-on-danger) !important;
+    }
+  }
+}
+
+.app .app-icon,
+.app .app-icon img,
+.folder .folder-grid,
+.folder .folder-grid .folder-preview-icon {
+  border-radius: calc(18% * var(--ave-round));
+}
+
+// some looks have wide fonts, a long word has to continue in the next line instead of being cut
+.app .app-name,
+.folder .folder-name {
+  width: calc(100% + 1.5 * var(--spacing-xs));
+  font-size: var(--ave-label-size);
+  overflow-wrap: anywhere;
+}
+
+// the accent is made for fills, as a text it needs its readable variant
+.calendar-cell-today:not(.calendar-cell-selected),
+.calendar-month-cell-current,
+.user-list-extender {
+  color: var(--ave-accent-text);
+}
+
+.calendar-cell-selected:hover {
+  background-color: var(--ave-accent-hover);
+}
+
+.weg-preview-placeholder {
+  color: var(--ave-text-secondary);
+}
+
+// the borders of some looks are as dark as their text
+.user-profile-picture-fallback {
+  background-color: var(--ave-hover);
+}
+
+/* ============== Tiling windows ============== */
+
+.wm-leaf.wm-leaf-with-borders {
+  border-color: var(--ave-border-strong);
+
+  &.wm-leaf-focused {
+    border-color: var(--ave-mark);
+  }
+}
+
+.wm-reserved {
+  background: var(--ave-accent-fill);
+  color: var(--ave-on-accent);
+}

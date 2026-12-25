@@ -15,23 +15,29 @@ use crate::{
 
 use super::imp;
 
-/// Bumped when the format of [`IconExtractorRequest`] changes.
-const FAILURES_CACHE_FILE: &str = "icon_failures3.yml";
+/// Bumped when the format of [`IconExtractorRequest`] changes, or when icons that weren't found
+/// before can be, so they are tried again.
+const FAILURES_CACHE_FILE: &str = "icon_failures5.yml";
 
 /// File extensions that are per-file (each has its own unique icon).
 /// Everything else is per-extension (all files of that type share the same shell icon).
 const PER_FILE_EXTENSIONS: &[&str] = &["exe", "lnk", "url"];
 
-/// Returns the real file path for Windows `path,index` icon notation (e.g. `"file.ico,0"` → `"file.ico"`).
-/// For normal paths the input is returned unchanged.
-fn real_path_for_ext(path: &Path) -> std::borrow::Cow<'_, std::path::Path> {
-    if let Some(s) = path.to_str()
-        && let Some(comma) = s.rfind(',')
-        && s[comma + 1..].trim().parse::<i32>().is_ok()
-    {
-        return std::borrow::Cow::Owned(PathBuf::from(&s[..comma]));
+/// The file of the Windows `path,index` icon notation (e.g. `"file.ico,0"` → `"file.ico"`),
+/// `None` for the normal paths.
+fn file_of_indexed_icon(path: &Path) -> Option<&Path> {
+    let (file, index) = path.to_str()?.rsplit_once(',')?;
+    index.trim().parse::<i32>().ok()?;
+    Some(Path::new(file))
+}
+
+/// The extension of a file that has the same icon as all the files of its type.
+fn type_with_shared_icon(path: &Path) -> Option<String> {
+    if file_of_indexed_icon(path).is_some() {
+        return None; // one of the icons inside of the file
     }
-    std::borrow::Cow::Borrowed(path)
+    let extension = path.extension()?.to_string_lossy().to_lowercase();
+    (!PER_FILE_EXTENSIONS.contains(&extension.as_str())).then_some(extension)
 }
 
 pub struct IconExtractor {
@@ -87,12 +93,16 @@ impl IconExtractor {
                 return;
             }
 
-            if let Err(err) = Self::process(&task.request) {
-                if !task.revalidating {
-                    log::error!("Failed to extract icon: {err}");
-                }
-                m.record_failure(task.request);
-                m.save_failures.call(());
+            let Err(err) = Self::process(&task.request) else {
+                return;
+            };
+            if !m.record_failure(task.request) {
+                log::debug!("There is no file to extract its icon: {err}");
+                return;
+            }
+            m.save_failures.call(());
+            if !task.revalidating {
+                log::error!("Failed to extract icon: {err}");
             }
         });
 
@@ -133,48 +143,34 @@ impl IconExtractor {
             return true;
         }
         // For generic file paths, also check if the whole extension has been marked as failed.
-        if let IconExtractorRequest::Path(path) = request {
-            let real = real_path_for_ext(path);
-            if let Some(ext) = real.extension() {
-                let ext_lower = ext.to_string_lossy().to_lowercase();
-                if !PER_FILE_EXTENSIONS.contains(&ext_lower.as_str()) {
-                    return self
-                        .failures
-                        .contains(&IconExtractorRequest::Extension(ext_lower));
-                }
-            }
-        }
-        false
+        let IconExtractorRequest::Path(path) = request else {
+            return false;
+        };
+        type_with_shared_icon(path).is_some_and(|extension| {
+            (self.failures).contains(&IconExtractorRequest::Extension(extension))
+        })
     }
 
-    /// Records a failure. For non-executable file types the whole extension is recorded
-    /// as a glob pattern (`Extension`), collapsing any previously stored individual paths
-    /// with that extension to keep the failure list compact.
-    fn record_failure(&self, request: IconExtractorRequest) {
-        if let IconExtractorRequest::Path(ref path) = request {
-            let real = real_path_for_ext(path);
-            if let Some(ext) = real.extension() {
-                let ext_lower = ext.to_string_lossy().to_lowercase();
-                if !PER_FILE_EXTENSIONS.contains(&ext_lower.as_str()) {
-                    // Remove any individual path entries already stored for this extension.
-                    self.failures.retain(|f| match f {
-                        IconExtractorRequest::Path(p) => {
-                            p.extension()
-                                .map(|e| e.to_string_lossy().to_lowercase())
-                                .as_deref()
-                                != Some(&ext_lower)
-                        }
-                        _ => true,
-                    });
-                    let ext_entry = IconExtractorRequest::Extension(ext_lower);
-                    if !self.failures.contains(&ext_entry) {
-                        self.failures.push(ext_entry);
-                    }
-                    return;
+    /// Records a failure, for the files that share the icon of their type as a failure of the whole
+    /// type (`Extension`). Returns `false` if there was nothing to record: a file that doesn't
+    /// exist says nothing about its type, and it could be there the next time.
+    fn record_failure(&self, request: IconExtractorRequest) -> bool {
+        let failure = match request {
+            IconExtractorRequest::Path(path) => {
+                if !file_of_indexed_icon(&path).unwrap_or(&path).is_file() {
+                    return false;
+                }
+                match type_with_shared_icon(&path) {
+                    Some(extension) => IconExtractorRequest::Extension(extension),
+                    None => IconExtractorRequest::Path(path),
                 }
             }
+            request => request,
+        };
+        if !self.failures.contains(&failure) {
+            self.failures.push(failure);
         }
-        self.failures.push(request);
+        true
     }
 
     pub fn clear_failures(&self) {
@@ -226,5 +222,57 @@ impl IconExtractor {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn extractor() -> IconExtractor {
+        IconExtractor {
+            failures: SyncVec::new(),
+            save_failures: debounce(|_| {}, std::time::Duration::from_secs(2)),
+        }
+    }
+
+    /// A file of this project, with something added at the end of its path.
+    fn existing(name: &str, suffix: &str) -> IconExtractorRequest {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+        assert!(path.is_file());
+        IconExtractorRequest::Path(PathBuf::from(format!("{}{suffix}", path.display())))
+    }
+
+    fn missing(name: &str) -> IconExtractorRequest {
+        IconExtractorRequest::Path(PathBuf::from(format!(r"C:\missing folder\{name}")))
+    }
+
+    #[test]
+    fn the_files_of_a_type_without_icon_are_not_tried_again() {
+        let extractor = extractor();
+        extractor.record_failure(existing("Cargo.toml", ""));
+        assert!(extractor.is_failed(&missing("other.TOML")));
+        assert!(!extractor.is_failed(&existing("build.rs", "")));
+    }
+
+    #[test]
+    fn a_missing_file_can_be_tried_again_as_the_others_of_its_type() {
+        let extractor = extractor();
+        extractor.record_failure(missing("deleted.toml"));
+        extractor.record_failure(missing("deleted.exe"));
+        extractor.record_failure(missing("deleted.dll,3"));
+        assert!(!extractor.is_failed(&missing("deleted.toml")));
+        assert!(!extractor.is_failed(&existing("Cargo.toml", "")));
+        assert!(!extractor.is_failed(&missing("deleted.exe")));
+        assert!(!extractor.is_failed(&missing("deleted.dll,3")));
+    }
+
+    #[test]
+    fn a_missing_icon_inside_of_a_file_says_nothing_about_the_others() {
+        let extractor = extractor();
+        extractor.record_failure(existing("Cargo.toml", ",3"));
+        assert!(extractor.is_failed(&existing("Cargo.toml", ",3")));
+        assert!(!extractor.is_failed(&existing("Cargo.toml", ",4")));
+        assert!(!extractor.is_failed(&existing("Cargo.toml", "")));
     }
 }

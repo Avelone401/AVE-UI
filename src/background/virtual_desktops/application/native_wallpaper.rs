@@ -58,7 +58,13 @@ pub fn sync() {
     ServicePipe::request(action).log_error();
 }
 
-fn is_wall_enabled_on_primary() -> bool {
+/// Shows the next wallpaper of the user's own slideshow, if there is one.
+pub fn next() {
+    ServicePipe::request(SvcAction::NextNativeWallpaper).log_error();
+}
+
+/// If the wallpaper of the primary monitor is drawn by the widget, and not by the system.
+pub fn is_wall_enabled_on_primary() -> bool {
     let state = FULL_STATE.load();
     let wall = WidgetId::known_wall();
     match Monitor::primary().stable_id() {

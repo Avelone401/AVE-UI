@@ -61,8 +61,8 @@ impl BgWindowProc {
     /// will lock until the window is closed
     unsafe fn _create_background_window(done: &crossbeam_channel::Sender<()>) -> Result<()> {
         unsafe {
-            let title = WindowsString::from("Seelen UI Background Window");
-            let class = WindowsString::from("SeelenBackgroundWindow");
+            let title = WindowsString::from("AVE UI Background Window");
+            let class = WindowsString::from("AveUIBackgroundWindow");
 
             let h_module = WindowsApi::module_handle_w()?;
 

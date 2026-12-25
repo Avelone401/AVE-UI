@@ -7,6 +7,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import i18n from "../../../../i18n/index.ts";
 import { SettingsOption } from "../../../../components/SettingsBox/index.tsx";
 import { FontSelect } from "../../../../components/FontSelect/index.tsx";
 import { CSS_UNITS } from "../constants.ts";
@@ -260,7 +261,7 @@ function renderInput(
 
       return (
         <Space.Compact style={{ flex: 1 }}>
-          <Input readOnly value={userStoredValue} placeholder="Select a file..." />
+          <Input readOnly value={userStoredValue} placeholder={i18n.t("select_file")} />
           <Button onClick={handleSelectFile}>
             <Icon iconName="FaFolderOpen" />
           </Button>

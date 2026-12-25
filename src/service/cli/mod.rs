@@ -1,11 +1,14 @@
 pub mod processing;
 
-use slu_ipc::{ServiceIpc, messages::SvcAction};
+use slu_ipc::{
+    ServiceIpc,
+    identity::{SERVICE_EXE, SERVICE_NAME},
+    messages::SvcAction,
+};
 
 use clap::{Arg, ArgAction, Command};
 
 use crate::{
-    SERVICE_DISPLAY_NAME,
     error::Result,
     logger::SluServiceLogger,
     modules::{environment::EnvironmentManager, startup::StartupManager},
@@ -19,12 +22,9 @@ impl ServiceSubcommands {
 }
 
 pub fn get_cli() -> Command {
-    Command::new(SERVICE_DISPLAY_NAME)
-        .author("eythaann")
-        .about("Seelen Command Line Interface.")
-        .long_about("Seelen Command Line Interface.")
-        .before_help("")
-        .after_help("To read more about Seelen visit https://github.com/eythaann/seelen-ui.git")
+    Command::new(SERVICE_NAME)
+        .bin_name(SERVICE_EXE)
+        .about("AVE UI service, helper of the app for the tasks that need elevation.")
         .subcommands([
             Command::new(ServiceSubcommands::INSTALL)
                 .about("Installs or repairs the service (elevation required)."),

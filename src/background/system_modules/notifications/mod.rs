@@ -10,7 +10,8 @@ use seelen_core::{
 
 use crate::{app::emit_to_webviews, error::Result};
 
-use self::{application::NotificationManager, domain::NotificationsEvent};
+pub use self::application::NotificationManager;
+use self::domain::NotificationsEvent;
 
 /// Manager instance, bridging its events to the webviews on first access.
 fn get_manager() -> &'static NotificationManager {

@@ -1,6 +1,6 @@
 :root {
   /* config variables */
-  --config-border-radius: 8px;
+  --config-border-radius: var(--radius-m);
 
   /* z indexs */
   --z-header: 1;

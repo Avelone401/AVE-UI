@@ -24,12 +24,14 @@ const refreshPendingOsUpdates = async () => {
 
 await Promise.all([user.init(), monitors.init(), refreshPendingOsUpdates()]);
 
-const posSet = rootEffectAsync(() => Widget.self.setPosition(monitors.desktopRect));
+const place = () => Widget.self.setPosition(monitors.desktopRect);
+const posSet = rootEffectAsync(place);
 
 Widget.self.onTrigger(async () => {
   invoke(SeelenCommand.GetUser); // refresh user information
   refreshPendingOsUpdates();
   await posSet; // wait for the initial position to be set
+  await place(); // Windows also moves hidden windows when the monitors change
   await Widget.self.show();
   await Widget.self.focus();
 });

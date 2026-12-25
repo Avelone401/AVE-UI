@@ -1,24 +1,23 @@
 // Prevents additional console window on Windows in release
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-#![feature(never_type)]
 
 mod app;
-mod backups;
 mod cli;
 mod error;
 mod exposed;
+mod first_start;
 mod logger;
 mod migrations;
 mod platform;
 mod resources;
 mod server;
-mod session;
 mod state;
 mod system_modules;
 mod tauri_context;
 mod tauri_handlers;
 mod tauri_plugins;
-mod telemetry;
+mod ui_icons;
+mod unavailable;
 mod utils;
 mod virtual_desktops;
 mod widgets;
@@ -27,7 +26,8 @@ mod windows_api;
 
 #[macro_use]
 extern crate rust_i18n;
-i18n!("background/i18n", fallback = "en");
+// made by `build.rs` from `background/i18n`
+i18n!("gen/i18n", fallback = "en");
 
 use std::sync::{OnceLock, atomic::AtomicBool};
 
@@ -35,14 +35,10 @@ use app::SeelenUI;
 use cli::{SelfPipe, ServicePipe, handle_console_client};
 use error::Result;
 use logger::SeelenLogger;
-use platform::info::{is_running_as_appx, was_installed_using_msix};
-use session::SessionManager;
-use slu_ipc::messages::SvcAction;
+use slu_ipc::{identity::APP_NAME, messages::SvcAction};
 use tauri_handlers::register_invoke_handler;
 use tauri_plugins::register_plugins;
-use utils::integrity::{
-    is_already_running, print_initial_information, restart_as_appx, warn_if_elevated,
-};
+use utils::integrity::{is_already_running, print_initial_information, warn_if_elevated};
 
 use crate::{app::get_app_handle, error::ResultLogExt, utils::constants::SEELEN_COMMON};
 
@@ -65,7 +61,7 @@ pub fn get_tokio_handle() -> &'static tokio::runtime::Handle {
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
     if let Err(err) = SeelenLogger::init() {
-        let fallback = std::env::temp_dir().join("seelen-ui-logger-error.log");
+        let fallback = std::env::temp_dir().join("ave-ui-logger-error.log");
         let _ = std::fs::write(&fallback, format!("Failed to initialize logger: {err:?}"));
         return std::process::ExitCode::from(1);
     }
@@ -77,12 +73,6 @@ async fn main() -> std::process::ExitCode {
 
     if is_already_running() {
         SelfPipe::request_open_settings().await.log_error();
-        return std::process::ExitCode::from(0);
-    }
-
-    if was_installed_using_msix() && !is_running_as_appx() {
-        log::info!("GUI was installed using MSIX, restarting as appx...");
-        restart_as_appx().log_error();
         return std::process::ExitCode::from(0);
     }
 
@@ -126,18 +116,18 @@ async fn main() -> std::process::ExitCode {
 
 async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
     print_initial_information();
-    create_main_folders()?;
 
+    // before asking anything to the user, as the service restarts the app if it doesn't answer
     SelfPipe::start_listener()?;
+    if first_start::run().await? == first_start::Next::Exit {
+        app_handle.exit(0);
+        return Ok(());
+    }
+
+    create_main_folders()?;
     if !ServicePipe::is_running() {
         ServicePipe::start_service().await?;
     }
-
-    // Pre-warm SessionManager early so its PasswordVault decryption (~1s) overlaps
-    // with the integrity checks instead of running during the startup critical path.
-    std::thread::spawn(|| {
-        let _ = SessionManager::instance();
-    });
 
     if let Err(err) = utils::integrity::validate_webview_runtime() {
         match err {
@@ -165,8 +155,6 @@ async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
     SeelenUI::start().await?;
 
     warn_if_elevated(app_handle);
-    telemetry::start_telemetry();
-    backups::infrastructure::start_backup_sync();
     Ok(())
 }
 
@@ -196,7 +184,9 @@ fn app_callback(_: &tauri::AppHandle<tauri::Wry>, event: tauri::RunEvent) {
             Some(code) => {
                 // if exit code is 0 it means that the app was closed by the user
                 if code == 0 {
-                    ServicePipe::request(SvcAction::Stop).log_error();
+                    // sync, as this process could end before an async message is sent, and then the
+                    // service would take the exit for a crash and start the app again
+                    ServicePipe::request_sync(SvcAction::Stop).log_error();
                 }
             }
             // prevent close background on webview windows closing
@@ -204,7 +194,9 @@ fn app_callback(_: &tauri::AppHandle<tauri::Wry>, event: tauri::RunEvent) {
         },
         tauri::RunEvent::Exit => {
             crate::system_modules::app_previews::clear_native_previews();
-            log::info!("───────────────────── Exiting Seelen UI ─────────────────────");
+            crate::widgets::wallpaper_manager::remove_desktop_menu_entry();
+            crate::state::end_manual_game_mode();
+            log::info!("───────────────────── Exiting {APP_NAME} ─────────────────────");
         }
         _ => {}
     }

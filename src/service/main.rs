@@ -12,7 +12,10 @@ mod windows_api;
 use std::sync::{OnceLock, atomic::AtomicBool};
 
 use itertools::Itertools;
-use slu_ipc::{AppIpc, IPC, ServiceIpc};
+use slu_ipc::{
+    AppIpc, IPC, ServiceIpc,
+    identity::{APP_NAME, SERVICE_NAME, seelen},
+};
 use tokio::sync::mpsc::Sender;
 
 use crate::{
@@ -24,8 +27,6 @@ use crate::{
         native_wallpaper::NativeWallpaperManager, startup::StartupManager, taskbar::TaskbarManager,
     },
 };
-
-pub const SERVICE_DISPLAY_NAME: &str = "Seelen UI Service";
 
 static ASYNC_RUNTIME_HANDLE: OnceLock<tokio::runtime::Handle> = OnceLock::new();
 
@@ -74,7 +75,7 @@ pub fn setup() -> Result<()> {
         // A rejected launch gets no startup grace, so the monitor retries it right away.
         AppManager::instance()
             .launch_app()
-            .inspect_err(|err| log::error!("Failed to launch Seelen UI: {err:?}"))
+            .inspect_err(|err| log::error!("Failed to launch {APP_NAME}: {err:?}"))
             .is_ok()
     } else {
         false
@@ -98,7 +99,7 @@ async fn main() {
     }
 
     if let Err(err) = SluServiceLogger::init() {
-        let fallback = std::env::temp_dir().join("slu-service-logger-error.log");
+        let fallback = std::env::temp_dir().join("ave-ui-service-logger-error.log");
         let _ = std::fs::write(&fallback, format!("Failed to initialize logger: {err:?}"));
         std::process::exit(1);
     }
@@ -109,7 +110,7 @@ async fn main() {
     }
 
     if platform::is_already_running() {
-        println!("Seelen UI Service is already running");
+        println!("{SERVICE_NAME} is already running");
         return;
     }
 
@@ -129,8 +130,19 @@ async fn main() {
     let debug = if is_development() { " (debug)" } else { "" };
     let local = if is_local_dev() { " (local)" } else { "" };
     log::info!("──────────────────────────────────────────────────-");
-    log::info!("Starting Seelen UI Service v{version}{local}{debug}");
+    log::info!("Starting {SERVICE_NAME} v{version}{local}{debug}");
     log::info!("Arguments: {:?}", std::env::args().collect_vec());
+
+    // Both apps replace the taskbar. The app explains it to the user and starts this service again
+    // once the other one is closed, so there is nothing to monitor nor to clean up.
+    if platform::is_seelen_running() {
+        log::info!("{} is running, leaving", seelen::APP_NAME);
+        if !AppIpc::can_stablish_connection() {
+            platform::wait_for_native_shell();
+            log_error!(AppManager::instance().launch_app());
+        }
+        return;
+    }
 
     if let Err(err) = setup() {
         log::error!("Service setup failed: {:?}", err);
@@ -144,6 +156,6 @@ async fn main() {
 
     // shutdown tasks:
     cleanup();
-    log::info!("Seelen UI Service exited with code {exit_code}");
+    log::info!("{SERVICE_NAME} exited with code {exit_code}");
     std::process::exit(exit_code as i32);
 }

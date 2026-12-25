@@ -1,3 +1,5 @@
+@use "bar-item";
+
 @mixin fade {
   opacity: 1;
   scale: 1;
@@ -52,7 +54,8 @@
 }
 
 .taskbar {
-  background-color: oklch(from var(--slu-std-bg-color) l c h / 0.8);
+  // has to be opaque, over a transparent background Windows can't sharpen the text (ClearType)
+  background-color: var(--slu-std-bg-color);
 
   &.horizontal {
     > .weg-items-container {
@@ -70,6 +73,51 @@
 
   &.temporal-only {
     --empty-rule: "delete me on use";
+  }
+}
+
+/* what stays of a dock hidden by the user, to bring it back */
+.weg-handle {
+  @include fade;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--slu-std-bg-color);
+  color: var(--slu-std-fg-color);
+  box-shadow: var(--shadow-m);
+
+  &:hover {
+    background-color: var(--slu-std-ui-color);
+    color: var(--slu-std-ui-fg-color);
+  }
+
+  &.top,
+  &.bottom {
+    width: 64px;
+    height: 20px;
+  }
+
+  &.left,
+  &.right {
+    width: 20px;
+    height: 64px;
+  }
+
+  &.top {
+    border-radius: 0 0 var(--radius-m) var(--radius-m);
+  }
+
+  &.bottom {
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+  }
+
+  &.left {
+    border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  }
+
+  &.right {
+    border-radius: var(--radius-m) 0 0 var(--radius-m);
   }
 }
 
@@ -103,6 +151,23 @@
   --item-size-large: calc(var(--config-item-size) * 3 + var(--config-space-between-items) * 2);
 
   --weg-item-attention-color: var(--slu-std-ui-hover-overlay);
+  --weg-item-badge-size: clamp(12px, var(--config-item-size) * 0.4, 16px);
+}
+
+// The two badges of an app share its right side: one on each corner, and small enough to leave
+// a part of the icon free between them.
+@mixin corner-badge {
+  position: absolute;
+  right: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  height: var(--weg-item-badge-size);
+  min-width: var(--weg-item-badge-size);
+  padding: 0 2px;
+  border-radius: var(--radius-full);
 }
 
 .weg-item-overlay {
@@ -110,19 +175,10 @@
 
   .weg-item-badge {
     @include fade;
+    @include corner-badge;
 
-    position: absolute;
     top: 0;
-    right: 0;
     translate: 25% -25%;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    height: 16px;
-    min-width: 16px;
-    border-radius: var(--radius-full);
     overflow: hidden;
 
     background-color: var(--slu-std-ui-color);
@@ -130,7 +186,11 @@
     font-size: 0.625rem;
     font-weight: 600;
 
+    // drawn by the app with its own number or sign, smaller it couldn't be read
     &:has(img) {
+      height: 16px;
+      min-width: 16px;
+      padding: 0;
       background-color: transparent;
     }
 
@@ -143,19 +203,10 @@
 
   .weg-item-instance-counter-badge {
     @include fade;
+    @include corner-badge;
 
-    position: absolute;
     bottom: 0;
-    right: 0;
-    translate: 25% -25%;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    height: 16px;
-    min-width: 16px;
-    border-radius: var(--radius-full);
+    translate: 25% 25%;
 
     background-color: var(--color-gray-400);
     color: var(--color-gray-100);
@@ -364,6 +415,18 @@
 
     button {
       font-size: 0.5rem;
+    }
+  }
+
+  /* one row, wider but with a readable title and bigger buttons */
+  &.media-session-compact {
+    .horizontal & {
+      width: calc(var(--config-item-size) * 2 + 150px);
+
+      .media-transport .media-session-actions button {
+        font-size: 0.75rem;
+        padding: 4px;
+      }
     }
   }
 }

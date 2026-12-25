@@ -4,6 +4,6 @@
 
 .item {
   padding: var(--spacing-xs) var(--spacing-s);
-  border-radius: 8px;
-  background-color: var(--color-gray-50);
+  border-radius: var(--config-border-radius);
+  background-color: var(--slu-std-bg-light-color);
 }

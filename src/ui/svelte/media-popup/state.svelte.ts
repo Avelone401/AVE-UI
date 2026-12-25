@@ -1,5 +1,6 @@
 import { invoke, SeelenCommand, SeelenEvent, Settings, subscribe, Widget } from "@seelen-ui/lib";
-import type { MediaDevice, MediaPlayer } from "@seelen-ui/lib/types";
+import type { MediaDevice, MediaPlayer, SoundChannel } from "@seelen-ui/lib/types";
+import { joinDevices, type SoundDevice } from "./devices.ts";
 import { locale } from "./i18n/index.ts";
 import { lazyRune } from "libs/ui/svelte/utils/LazyRune.svelte.ts";
 
@@ -43,6 +44,10 @@ class State {
     return mediaDevices.value[1];
   }
 
+  get devices(): SoundDevice[] {
+    return joinDevices(this.outputs, this.inputs);
+  }
+
   get sessions(): MediaPlayer[] {
     return mediaSessions.value;
   }
@@ -53,6 +58,11 @@ class State {
 
   get defaultOutput(): MediaDevice | undefined {
     return this.outputs.find((d) => d.isDefaultMultimedia);
+  }
+
+  /** The channel controlled by the volume keys, `null` for the volume of the computer. */
+  get primaryChannel(): SoundChannel | null {
+    return settings.value.primarySoundChannel;
   }
 
   get view() {
@@ -71,12 +81,9 @@ class State {
     selectedDeviceId = value;
   }
 
-  get selectedDevice(): MediaDevice | undefined {
+  get selectedDevice(): SoundDevice | undefined {
     if (!selectedDeviceId) return undefined;
-    return (
-      this.inputs.find((d) => d.id === selectedDeviceId) ||
-      this.outputs.find((d) => d.id === selectedDeviceId)
-    );
+    return this.devices.find(({ output, input }) => output?.id === selectedDeviceId || input?.id === selectedDeviceId);
   }
 }
 

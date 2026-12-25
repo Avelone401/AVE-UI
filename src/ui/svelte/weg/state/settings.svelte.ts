@@ -1,5 +1,6 @@
 import { invoke, RuntimeStyleSheet, SeelenCommand, Widget } from "@seelen-ui/lib";
 import { Alignment, FancyToolbarSide, HideMode, SeelenWegSide, type WidgetId } from "@seelen-ui/lib/types";
+import { getDockLayout, isSingleBar, isToolbarOnMonitor } from "libs/ui/dockLayout.ts";
 import { isTouchPrimary } from "libs/ui/svelte/utils";
 import { locale } from "../i18n/index.ts";
 import { declareDocumentAsLayeredHitbox } from "libs/ui/react/utils/layered.ts";
@@ -11,7 +12,8 @@ import { rootEffectAsync } from "libs/ui/svelte/utils/RootEffect.svelte.ts";
 export const PREVIEW_WIDGET_ID = "@seelen/weg-preview" as WidgetId;
 
 let isWidgetReady = $state(false);
-const settings = $derived(_settings.value.byWidget["@seelen/weg"]);
+const userSettings = $derived(_settings.value.byWidget["@seelen/weg"]);
+const settings = $derived({ ...userSettings, ...getDockLayout(userSettings) });
 const _isPreviewWidgetEnabled = $derived.by(() => {
   const globalEnabled = _settings.value.byWidget[PREVIEW_WIDGET_ID]?.enabled !== false;
   const monitorEnabled = _settings.value.monitorsV3[systemState.currentMonitor.id]
@@ -19,22 +21,23 @@ const _isPreviewWidgetEnabled = $derived.by(() => {
   return globalEnabled && monitorEnabled;
 });
 
+/** side of the screen where the toolbar is, `null` without a toolbar on this monitor */
+const toolbarSide = $derived(
+  isToolbarOnMonitor(_settings.value, systemState.currentMonitor.id)
+    ? _settings.value.byWidget["@seelen/fancy-toolbar"].position
+    : null,
+);
+
 const workArea = $derived.by(() => {
   const workArea = systemState.currentMonitor.rect;
   const tbConfig = _settings.value.byWidget["@seelen/fancy-toolbar"];
-  const tbMonitorConfig = (_settings.value.monitorsV3[systemState.currentMonitor.id] as any)
-    ?.byWidget?.["@seelen/fancy-toolbar"] || { enabled: true };
-
-  if (!tbConfig?.enabled || !tbMonitorConfig?.enabled) {
-    return workArea;
-  }
 
   const tbSize = Math.round(
     (tbConfig.itemSize + tbConfig.padding * 2 + tbConfig.margin * 2) *
       systemState.currentMonitor.scaleFactor,
   );
 
-  switch (tbConfig.position) {
+  switch (toolbarSide) {
     case FancyToolbarSide.Top:
       return { ...workArea, top: workArea.top + tbSize };
     case FancyToolbarSide.Bottom:
@@ -54,22 +57,24 @@ const widgetRect = $derived.by(() => {
       systemState.currentMonitor.scaleFactor,
   );
 
+  const buffer = isTouchPrimary.value ? 0 : Math.round(24 * systemState.currentMonitor.scaleFactor);
+
   switch (settings.position) {
     case SeelenWegSide.Left:
       hitboxRect.right = hitboxRect.left + size;
-      webviewRect.right = isTouchPrimary.value ? hitboxRect.right : wa.right - Math.round((wa.right - wa.left) / 4);
+      webviewRect.right = Math.min(wa.right, hitboxRect.right + buffer);
       break;
     case SeelenWegSide.Right:
       hitboxRect.left = hitboxRect.right - size;
-      webviewRect.left = isTouchPrimary.value ? hitboxRect.left : wa.left + Math.round((wa.right - wa.left) / 4);
+      webviewRect.left = Math.max(wa.left, hitboxRect.left - buffer);
       break;
     case SeelenWegSide.Top:
       hitboxRect.bottom = hitboxRect.top + size;
-      webviewRect.bottom = isTouchPrimary.value ? hitboxRect.bottom : wa.top + Math.round((wa.bottom - wa.top) / 4);
+      webviewRect.bottom = Math.min(wa.bottom, hitboxRect.bottom + buffer);
       break;
     case SeelenWegSide.Bottom:
       hitboxRect.top = hitboxRect.bottom - size;
-      webviewRect.top = isTouchPrimary.value ? hitboxRect.top : wa.bottom - Math.round((wa.bottom - wa.top) / 4);
+      webviewRect.top = Math.max(wa.top, hitboxRect.top - buffer);
       break;
   }
 
@@ -81,6 +86,7 @@ $effect.root(() => {
     locale.set(_settings.value.language);
     dateState.setLang(_settings.value.language);
     dateState.setFormat(_settings.value.dateFormat);
+    dateState.setSecondsOnHover(_settings.value.secondsOnHover);
   });
 });
 
@@ -173,8 +179,27 @@ class SettingsState {
     return settings.showOnShellFocus;
   }
 
+  get itemSize(): number {
+    return settings.size;
+  }
+
+  /** hidden by hand, it doesn't come back until the user wants it */
+  get isHiddenByUser(): boolean {
+    return settings.hidden;
+  }
+
+  /** the dock is also the toolbar */
+  get isSingleBar(): boolean {
+    return isSingleBar(settings);
+  }
+
   get widgetRect() {
     return widgetRect;
+  }
+
+  /** the toolbar is between the dock and its edge of the screen */
+  get isToolbarOnSameSide(): boolean {
+    return toolbarSide !== null && `${toolbarSide}` === `${settings.position}`;
   }
 
   get isPreviewWidgetEnabled(): boolean {
@@ -194,6 +219,7 @@ async function updateWidgetPosition() {
   const isTouch = isTouchPrimary.value;
   const hideMode = settings.hideMode;
   const position = settings.position;
+  const isHiddenByUser = settings.hidden;
   const isReady = settingsState.isReady;
 
   await Widget.self.setPosition(webviewRect);
@@ -202,7 +228,7 @@ async function updateWidgetPosition() {
     return;
   }
 
-  if (hideMode === HideMode.Never || isTouch) {
+  if (!isHiddenByUser && (hideMode === HideMode.Never || isTouch)) {
     await invoke(SeelenCommand.RegisterAppBar, {
       rect: hitboxRect,
       edge: position as any,

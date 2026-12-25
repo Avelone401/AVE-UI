@@ -1,8 +1,12 @@
 import { UIColors } from "../../system_state/ui_colors.ts";
 import { RuntimeStyleSheet } from "../../utils/DOM.ts";
 import { Settings } from "../../state/settings/mod.ts";
+import { lookAccent } from "./look_accent.ts";
 import { ThemeList } from "./mod.ts";
 import { registerPerformanceStyles } from "../widget/performance.ts";
+
+/** Id of the style element with the accent color that replaces the one of the look. */
+const LOOK_ACCENT_STYLES = "@runtime/look-accent";
 
 /**
  * This will apply the active themes for this widget, and automatically update
@@ -11,24 +15,54 @@ import { registerPerformanceStyles } from "../widget/performance.ts";
 export async function startThemingTool(): Promise<void> {
   let settings = await Settings.getAsync();
   let themes = await ThemeList.getAsync();
+  let colors = await UIColors.getAsync();
+
+  const applyThemes = (): void => {
+    themes.applyToDocument(settings.activeThemes, settings.byTheme);
+    applyAccentToLook(settings, colors);
+  };
 
   await ThemeList.onChange((newThemes) => {
     themes = newThemes;
-    themes.applyToDocument(settings.activeThemes, settings.byTheme);
+    applyThemes();
   });
 
   await Settings.onChange((newSettings) => {
     settings = newSettings;
-    themes.applyToDocument(settings.activeThemes, settings.byTheme);
+    applyThemes();
   });
 
   registerPerformanceStyles();
   startDateCssVariables();
 
-  (await UIColors.getAsync()).setAsCssVariables();
-  await UIColors.onChange((colors) => colors.setAsCssVariables());
+  colors.setAsCssVariables();
+  await UIColors.onChange((newColors) => {
+    colors = newColors;
+    colors.setAsCssVariables();
+    applyAccentToLook(settings, colors);
+  });
 
-  themes.applyToDocument(settings.activeThemes, settings.byTheme);
+  applyThemes();
+}
+
+/** The AVE looks have their own accent color, it's replaced if the user prefers another one. */
+function applyAccentToLook(settings: Settings, { inner: { accent } }: UIColors): void {
+  // the previous one has to be gone before the colors of the look are read
+  const styleSheet = new RuntimeStyleSheet(LOOK_ACCENT_STYLES);
+  styleSheet.applyToDocument();
+
+  if (!settings.themesFollowAccent && !settings.byWidget["@seelen/wallpaper-manager"].useAccentColor) {
+    return;
+  }
+
+  const look = getComputedStyle(document.documentElement);
+  const variables = lookAccent([accent.r, accent.g, accent.b], (name) => look.getPropertyValue(`--ave-${name}`));
+  if (variables) {
+    for (const [name, value] of Object.entries(variables)) {
+      styleSheet.addVariable(`--ave-${name}`, value);
+    }
+    styleSheet.applyToDocument();
+  }
 }
 
 function startDateCssVariables(): void {

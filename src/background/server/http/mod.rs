@@ -1,8 +1,7 @@
 use crate::resources::RESOURCES;
 use salvo::prelude::*;
 
-/// "SLU" interpreted as a base-36 number.
-pub const LOCAL_API_PORT: u16 = 37_074;
+pub use slu_ipc::identity::LOCAL_API_PORT;
 
 const SCALAR_HTML: &str = include_str!("./scalar.html");
 

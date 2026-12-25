@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- blank page with a folded corner, for the files that no program opens -->
+  <path
+    d="M64 16 H152 L208 72 V224 A16 16 0 0 1 192 240 H64 A16 16 0 0 1 48 224 V32 A16 16 0 0 1 64 16 Z"
+    fill="#eef1f5"
+    stroke="#6b7a90"
+    stroke-width="8"
+    stroke-linejoin="round"
+  />
+  <path d="M152 16 V56 A16 16 0 0 0 168 72 H208 Z" fill="#b9c2cf" stroke="#6b7a90" stroke-width="8" stroke-linejoin="round" />
+  <g fill="#b9c2cf">
+    <rect x="80" y="112" width="96" height="16" rx="8" />
+    <rect x="80" y="144" width="96" height="16" rx="8" />
+    <rect x="80" y="176" width="56" height="16" rx="8" />
+  </g>
+</svg>

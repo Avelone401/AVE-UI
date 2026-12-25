@@ -1,5 +1,6 @@
 import { Alignment, SeelenWegSide, type WidgetId } from "@seelen-ui/lib/types";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
+import { dockPopup } from "./state/popup.svelte.ts";
 import { settingsState } from "./state/settings.svelte.ts";
 import { evalSanboxed, type SanboxedEval } from "libs/ui/svelte/utils/sandbox.ts";
 
@@ -76,6 +77,7 @@ export function triggerWidget(widgetId: WidgetId, itemId: string): void {
       break;
   }
 
+  dockPopup.setOpened(widgetId);
   invoke(SeelenCommand.TriggerWidget, {
     payload: {
       id: widgetId,

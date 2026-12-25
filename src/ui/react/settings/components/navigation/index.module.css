@@ -5,10 +5,11 @@
   grid-template-rows: 50px 1fr min-content;
   grid-template-columns: 1fr;
 
-  width: 12rem;
+  width: 14rem;
   overflow: hidden;
   transition: width 300ms ease;
-  background-color: light-dark(#00000008, #0000001a);
+  background-color: var(--color-gray-100);
+  border-right: 1px solid var(--color-gray-200);
   color: var(--color-gray-900);
 
   &.collapsed {
@@ -66,6 +67,15 @@
     &::-webkit-scrollbar {
       width: 3px;
     }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--color-gray-300);
+      box-shadow: none;
+    }
   }
 
   .group {
@@ -93,7 +103,7 @@
 }
 
 .item {
-  height: 30px;
+  min-height: 30px;
   width: 100%;
 
   display: flex;
@@ -103,16 +113,17 @@
 
   position: relative;
   overflow: hidden;
-  padding: 0 var(--spacing-2xs);
-  border-radius: 0.5rem;
+  padding: var(--spacing-2xs);
+  border-radius: var(--radius-s);
   transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    background-color: var(--system-accent-dark-color);
+    background-color: var(--slu-std-ui-hover-overlay);
   }
 
   &.active {
-    background-color: var(--system-accent-color);
+    background-color: var(--ave-select, var(--slu-std-ui-color));
+    color: var(--ave-on-select, var(--slu-std-ui-fg-color));
   }
 
   :global(.slu-icon) {
@@ -121,11 +132,11 @@
   }
 
   .label {
-    text-wrap: nowrap;
     font-size: 0.8rem;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+    min-width: 0;
+    overflow-wrap: anywhere;
 
     .collapsed & {
       display: none;
@@ -148,65 +159,4 @@
   height: 7px;
   border-radius: 50%;
   background-color: #f5a623;
-}
-
-.sessionItem {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--spacing-xs);
-
-  padding: var(--spacing-2xs);
-  border-radius: 0.5rem;
-  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover {
-    background-color: var(--system-accent-dark-color);
-  }
-
-  &.active {
-    background-color: var(--system-accent-color);
-  }
-
-  .sessionInfo {
-    display: flex;
-    flex-direction: column;
-
-    .collapsed & {
-      display: none;
-    }
-
-    .label,
-    .email {
-      overflow: hidden;
-      text-wrap: nowrap;
-      text-overflow: ellipsis;
-    }
-
-    .label {
-      font-size: 0.8rem;
-      line-height: 1em;
-      font-weight: 600;
-    }
-
-    .email {
-      font-size: 0.7rem;
-      line-height: 1em;
-      color: var(--color-gray-700);
-    }
-  }
-
-  .sessionAvatar {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-
-    width: min(28px, 100%);
-    aspect-ratio: 1/1;
-    border-radius: 50%;
-
-    background: var(--system-accent-lightest-color);
-    color: var(--system-accent-dark-color);
-  }
 }

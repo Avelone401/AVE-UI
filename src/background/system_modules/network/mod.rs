@@ -10,7 +10,7 @@ use seelen_core::{
 
 use crate::{app::emit_to_webviews, error::Result};
 
-use self::{application::NetworkManager, domain::NetworkEvent};
+pub use self::{application::NetworkManager, domain::NetworkEvent};
 
 /// Manager instance, bridging its events to the webviews on first access.
 fn get_manager() -> &'static NetworkManager {

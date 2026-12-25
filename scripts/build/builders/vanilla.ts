@@ -1,7 +1,7 @@
 // Vanilla TypeScript build configuration
 
 import esbuild from "esbuild";
-import { createCopyPublicPlugin, createLoggerPlugin } from "../plugins/index.ts";
+import { createBrandPlugin, createCopyPublicPlugin, createLoggerPlugin } from "../plugins/index.ts";
 import type { BuildArgs } from "../types.ts";
 import { DIST_DIR, UI_DIR } from "../config.ts";
 
@@ -31,6 +31,7 @@ export function createVanillaBuildConfig(
     },
     plugins: [
       createLoggerPlugin("Vanilla", entryPoints.length, isWatchMode),
+      createBrandPlugin(),
       createCopyPublicPlugin(appFolders),
     ],
   };

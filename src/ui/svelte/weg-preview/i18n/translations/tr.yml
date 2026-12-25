@@ -1,4 +1,9 @@
 preview:
   close_window: Pencereyi kapat
   loading: Önizleme açılıyor…
-  unavailable: Önizleme kullanılamıyor · pencereyi açmak için tıklayın
+  unavailable: Önizleme yok · pencereyi açmak için tıklayın
+media:
+  previous: Önceki parça
+  play: Oynat
+  pause: Duraklat
+  next: Sonraki parça

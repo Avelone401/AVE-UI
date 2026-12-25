@@ -1,22 +1,33 @@
 use slu_utils::windows::WindowsString;
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 use windows::{
     ApplicationModel::AppInfo,
     Win32::{
-        Foundation::HANDLE,
+        Foundation::{E_ACCESSDENIED, HANDLE, WAIT_OBJECT_0},
         Storage::Packaging::Appx::GetApplicationUserModelId,
-        System::Threading::{PROCESS_QUERY_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION},
+        System::Threading::{
+            OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION,
+            PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, TerminateProcess, WaitForSingleObject,
+        },
+        UI::WindowsAndMessaging::GetShellWindow,
     },
 };
 use windows_core::Owned;
 
 use crate::{
     error::Result,
+    platform::shell,
+    utils::constants::SEELEN_COMMON,
     windows_api::{WindowsApi, types::AppUserModelId},
 };
 
 use super::Process;
+
+/// Time that a terminated process has to be gone.
+const EXIT_TIME: Duration = Duration::from_secs(3);
+/// The same, when the user has to answer the prompt of Windows before.
+const PROMPT_TIME: Duration = Duration::from_secs(60);
 
 pub struct NativeProcess(u32);
 
@@ -61,15 +72,40 @@ impl NativeProcess {
         WindowsApi::parent_process_id(self.0)
     }
 
-    pub fn kill(&self) -> Result<()> {
-        use std::os::windows::process::CommandExt;
-        use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+    pub fn is_shell(&self) -> bool {
+        WindowsApi::window_thread_process_id(unsafe { GetShellWindow() }).0 == self.0
+    }
 
-        std::process::Command::new("taskkill.exe")
-            .args(["/F", "/PID", &self.0.to_string()])
-            .creation_flags(CREATE_NO_WINDOW.0)
-            .spawn()?;
+    pub fn kill(&self) -> Result<()> {
+        // the id isn't given to another process while this handle is open, so the one that was
+        // chosen is terminated no matter how long the user takes to answer the prompt
+        let process = WindowsApi::open_process(PROCESS_SYNCHRONIZE, false, self.0)?;
+        let time = match self.terminate() {
+            Ok(()) => EXIT_TIME,
+            Err(err) if err.code() == E_ACCESSDENIED => {
+                self.terminate_as_admin()?;
+                PROMPT_TIME
+            }
+            Err(err) => return Err(err.into()),
+        };
+        if unsafe { WaitForSingleObject(*process, time.as_millis() as u32) } != WAIT_OBJECT_0 {
+            return Err("the process is still running".into());
+        }
         Ok(())
+    }
+
+    fn terminate(&self) -> windows::core::Result<()> {
+        unsafe {
+            let process = Owned::new(OpenProcess(PROCESS_TERMINATE, false, self.0)?);
+            TerminateProcess(*process, 1)
+        }
+    }
+
+    /// A program that was opened as administrator can only be terminated by an administrator.
+    fn terminate_as_admin(&self) -> Result<()> {
+        let taskkill = SEELEN_COMMON.system_dir().join("taskkill.exe");
+        let args = format!("/F /PID {}", self.0);
+        shell::execute(&taskkill.to_string_lossy(), Some(&args), None, true)
     }
 }
 
@@ -104,5 +140,42 @@ impl WindowsProcessExt for Process {
     fn package_app_info(&self) -> Result<AppInfo> {
         let app_info = AppInfo::GetFromAppUserModelId(&self.package_app_user_model_id()?.into())?;
         Ok(app_info)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{os::windows::process::CommandExt, process::Command};
+
+    use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+
+    use super::NativeProcess;
+
+    #[test]
+    fn a_killed_process_is_gone_when_kill_returns() {
+        let mut child = Command::new("ping.exe")
+            .args(["-n", "30", "127.0.0.1"])
+            .creation_flags(CREATE_NO_WINDOW.0)
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+
+        let result = NativeProcess::from_id(child.id()).kill();
+        let status = child.try_wait().unwrap();
+        let _ = child.kill();
+
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(status.and_then(|status| status.code()), Some(1));
+    }
+
+    #[test]
+    fn a_process_that_does_not_exist_can_not_be_killed() {
+        // ids are multiples of four
+        assert!(NativeProcess::from_id(u32::MAX).kill().is_err());
+    }
+
+    #[test]
+    fn only_the_process_of_the_desktop_is_the_shell() {
+        assert!(!NativeProcess::from_id(std::process::id()).is_shell());
     }
 }

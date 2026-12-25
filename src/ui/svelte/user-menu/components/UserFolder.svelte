@@ -5,6 +5,7 @@
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import { t } from "../i18n";
   import { globalState } from "../state/mod.svelte";
+  import { hasPreview } from "../state/filePreviews.ts";
   import FilePreview from "./FilePreview.svelte";
   import EmptyList from "./EmptyList.svelte";
 
@@ -17,6 +18,7 @@
   let { type, icon, content }: Props = $props();
 
   const isOpen = $derived(globalState.openCategory === type);
+  const withPreviews = $derived(isOpen && content.some((file) => hasPreview(file.path)));
 
   async function getPathByFolderType(folderType: FolderType): Promise<string> {
     switch (folderType) {
@@ -81,13 +83,13 @@
   </div>
 
   {#if isOpen}
-    <div class="file-list">
+    <div class={["file-list", { "file-list-with-previews": withPreviews }]}>
       {#if content.length === 0}
         <EmptyList />
       {/if}
 
       {#each content as file (file.path)}
-        <FilePreview path={file.path} displayName={file.displayName} />
+        <FilePreview path={file.path} displayName={file.displayName} withPreview={withPreviews} />
       {/each}
     </div>
   {/if}

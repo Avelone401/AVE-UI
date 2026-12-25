@@ -1,4 +1,5 @@
 import { ResourceKind, type Widget } from "@seelen-ui/lib/types";
+import { matchesSearch } from "libs/ui/utils/search.ts";
 import { Icon } from "libs/ui/react/components/Icon/index.tsx";
 import { Button, Switch } from "antd";
 import { useTranslation } from "react-i18next";
@@ -50,9 +51,7 @@ export function WidgetsView() {
   const [search, setSearch] = useState("");
 
   const filtered = search
-    ? widgets.value.filter((w) =>
-      resolveDisplayName(w.metadata.displayName, i18n.language).toLowerCase().includes(search.toLowerCase())
-    )
+    ? widgets.value.filter((w) => matchesSearch(resolveDisplayName(w.metadata.displayName, i18n.language), search))
     : widgets.value;
 
   return (

@@ -2,12 +2,15 @@ use clap::Parser;
 use slu_ipc::{
     AppIpc,
     commands::{AppCli, AppCommand},
+    identity::{APP_EXE, APP_NAME},
     messages::{AppMessage, IpcResponse},
 };
 
 use crate::{
-    cli::{process_app_command, uri::process_uri},
+    cli::process_app_command,
     error::{Result, ResultLogExt},
+    first_start::is_waiting_for_the_user,
+    resources::package::install_resource_file,
     system_modules::system_tray::SystemTrayManager,
 };
 
@@ -22,17 +25,15 @@ impl SelfPipe {
         }
 
         // Normalize argv: always use a fixed program name as argv[0] for clap.
-        // The first element may be an executable path (seelen-ui.exe, slu.exe, etc.)
+        // The first element may be an executable path (ave-ui.exe, aveui.exe, etc.)
         // or already a subcommand when called internally.
         let normalized: Vec<String> =
             if argv[0].ends_with(".exe") || argv[0].contains('\\') || argv[0].contains('/') {
-                std::iter::once("seelen-ui.exe".to_string())
+                std::iter::once(APP_EXE.to_string())
                     .chain(argv.into_iter().skip(1))
                     .collect()
             } else {
-                std::iter::once("seelen-ui.exe".to_string())
-                    .chain(argv)
-                    .collect()
+                std::iter::once(APP_EXE.to_string()).chain(argv).collect()
             };
 
         if let Ok(cli) = AppCli::try_parse_from(normalized)
@@ -45,6 +46,11 @@ impl SelfPipe {
     }
 
     async fn handle_message(message: AppMessage) -> IpcResponse {
+        let is_quit = matches!(message, AppMessage::Command(AppCommand::Quit));
+        if is_waiting_for_the_user() && !is_quit {
+            return IpcResponse::Err(format!("{APP_NAME} has not started yet"));
+        }
+
         match message {
             AppMessage::Cli(argv) => {
                 if let Err(err) = Self::handle_raw_cli_message(argv).await {
@@ -57,9 +63,9 @@ impl SelfPipe {
                     return IpcResponse::Err(err.to_string());
                 }
             }
-            AppMessage::OpenUri(uri) => {
+            AppMessage::InstallResource(path) => {
                 tokio::spawn(async move {
-                    process_uri(&uri).await.log_error();
+                    install_resource_file(&path).await.log_error();
                 });
             }
             AppMessage::TrayChanged(event) => {

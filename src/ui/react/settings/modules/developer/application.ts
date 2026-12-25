@@ -1,5 +1,6 @@
 import { dialog } from "@seelen-ui/lib/tauri";
 import { path } from "@tauri-apps/api";
+import i18n from "../../i18n";
 import { needRestart, settings } from "../../state/mod";
 import { invoke, SeelenCommand } from "@seelen-ui/lib";
 
@@ -55,8 +56,8 @@ export async function LoadCustomConfigFile() {
   const file = await dialog.open({
     defaultPath: await path.homeDir(),
     multiple: false,
-    title: "Select settings file",
-    filters: [{ name: "settings", extensions: ["json"] }],
+    title: i18n.t("devtools.select_settings_file"),
+    filters: [{ name: i18n.t("devtools.settings_file"), extensions: ["json"] }],
   });
 
   if (!file) {

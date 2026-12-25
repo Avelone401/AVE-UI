@@ -13,6 +13,8 @@ use windows::{
 };
 use windows_core::Owned;
 
+use slu_ipc::identity::{HOOK_DLL, HOOK_DLL_STEM};
+
 use crate::{
     error::{Result, ResultLogExt},
     system_modules::system_tray::application::windows::util::Util,
@@ -52,6 +54,11 @@ impl TrayHookLoader {
 
         let shell_tray = WindowsApi::find_window(None, None, None, Some("Shell_TrayWnd"))?;
         let (_pid, thread_id) = WindowsApi::window_thread_process_id(shell_tray);
+        if thread_id == 0 {
+            // explorer closed in the meantime, a hook on the thread 0 would load the DLL in every
+            // process of the user, games with anti-cheat included
+            return Err("The window of the taskbar was closed".into());
+        }
         Self::log_taskband_info(shell_tray, thread_id);
 
         let hook_handle = unsafe {
@@ -59,7 +66,7 @@ impl TrayHookLoader {
                 WH_CALLWNDPROC,
                 Some(call_msg_proc),
                 Some((*dll_handle).into()),
-                thread_id, // 0 = global hook for all threads
+                thread_id,
             )
             .map_err(|e| format!("Failed to install hook: {:?}", e))?
         };
@@ -101,7 +108,7 @@ impl TrayHookLoader {
             .ok_or("Failed to get executable directory")?;
 
         // Read the packaged bytes so an MSIX on another volume can use the same cache.
-        let content = fs::read(exe_dir.join("sluhk.dll"))?;
+        let content = fs::read(exe_dir.join(HOOK_DLL))?;
         cache_tray_dll(SEELEN_COMMON.app_temp_dir(), &content)
     }
 
@@ -148,7 +155,7 @@ fn cache_tray_dll(dir: &Path, content: &[u8]) -> Result<PathBuf> {
     // Explorer can keep a DLL mapped after Seelen exits. Give each version its
     // own path and reuse an intact copy without opening it for writing.
     let hash = slu_utils::checksums::calculate_sha256(content);
-    let path = dir.join(format!("sluhk-{hash}.dll"));
+    let path = dir.join(format!("{HOOK_DLL_STEM}-{hash}.dll"));
     match fs::read(&path) {
         Ok(bytes) if bytes == content => {
             remove_stale_tray_dlls(dir, &path);
@@ -178,7 +185,7 @@ fn remove_stale_tray_dlls(dir: &Path, current: &Path) {
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        if path != current && name.starts_with("sluhk") && name.ends_with(".dll") {
+        if path != current && name.starts_with(HOOK_DLL_STEM) && name.ends_with(".dll") {
             let _ = fs::remove_file(&path);
         }
     }
@@ -217,7 +224,7 @@ mod tests {
     #[test]
     fn restart_and_upgrade_while_old_tray_files_are_locked() -> Result<()> {
         let dir = TestDir::new();
-        let legacy = dir.0.join("sluhk.dll");
+        let legacy = dir.0.join(HOOK_DLL);
         fs::write(&legacy, b"old")?;
         let _legacy_lock = lock_for_read(&legacy)?;
         let first = cache_tray_dll(&dir.0, b"first")?;
@@ -244,7 +251,7 @@ mod tests {
     #[test]
     fn removes_unlocked_stale_copies() -> Result<()> {
         let dir = TestDir::new();
-        let legacy = dir.0.join("sluhk.dll");
+        let legacy = dir.0.join(HOOK_DLL);
         fs::write(&legacy, b"old")?;
         let first = cache_tray_dll(&dir.0, b"first")?;
         let next = cache_tray_dll(&dir.0, b"next")?;

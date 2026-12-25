@@ -1,0 +1,14 @@
+id: "@ave/aero"
+metadata:
+  displayName:
+    en: Aero Glass
+    tr: Aero Cam
+  description:
+    en: Light glass, like Windows Vista and 7.
+    tr: Windows Vista ve 7 gibi, açık renkli cam.
+  tags:
+    - ave
+    - light
+# the whole app follows it, also the settings window
+colorScheme: light
+sharedStyles: !include look.scss

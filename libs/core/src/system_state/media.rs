@@ -87,12 +87,25 @@ pub struct MediaDeviceSession {
     /// The app owning the session: shared by all the sessions of a same app, even when
     /// their `id` differs. Volume and mute commands apply to every session of the app.
     pub app_id: String,
+    /// Like `app_id`, but it stays the same after restarting or updating the app, so it can be
+    /// saved in the settings.
+    pub channel_id: String,
     pub process_id: u32,
     pub name: String,
     pub icon_path: Option<PathBuf>,
     pub is_system: bool,
     pub volume: f32,
     pub muted: bool,
+}
+
+/// Where the primary sound channel is playing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct PlayingSoundChannel {
+    pub device_id: String,
+    /// Instance id of one of the sessions of the app, all of them have the same volume.
+    pub session_id: String,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize)]
@@ -126,4 +139,33 @@ pub struct AudioWaveform {
     pub samples: Vec<f32>,
     /// FFT magnitude bins (128 values) in dBFS. Typical range: [-120.0, 0.0].
     pub frequencies: Vec<f32>,
+}
+
+/// What a small visualizer draws. Much lighter than `AudioWaveform`.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AudioSpectrum {
+    /// How loud every band is, from the low tones to the high ones: 0 (silence) to 100.
+    pub bands: Vec<u8>,
+}
+
+/// Equalizer of everything the computer plays. The sound is processed by Equalizer APO, a separate
+/// program that the user has to install and attach to the sound devices.
+#[derive(Debug, Default, Clone, PartialEq, Serialize)]
+#[cfg_attr(all(feature = "gen-binds", not(feature = "salvo")), derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct Equalizer {
+    /// Whether Equalizer APO is installed, nothing can be changed without it.
+    pub installed: bool,
+    /// GUIDs of the sound devices it is attached to, in lower case. The id of a `MediaDevice` ends
+    /// with its GUID.
+    pub devices: Vec<String>,
+    /// Center of each band in Hz, from the low tones to the high ones.
+    pub bands: Vec<u32>,
+    /// How much a band can be raised or lowered, in dB.
+    pub max_gain: f32,
+    pub enabled: bool,
+    /// Gain of each band in dB.
+    pub gains: Vec<f32>,
 }

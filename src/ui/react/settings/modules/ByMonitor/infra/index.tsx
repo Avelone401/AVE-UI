@@ -33,7 +33,7 @@ export function MonitorConfig({ device }: MonitorConfigProps) {
         <div className={cs.itemRight}>
           <SettingsGroup>
             <SettingsOption>
-              <b>Resolution</b>
+              <b>{t("monitors_configurations.resolution")}</b>
               <div>
                 {device.rect.right - device.rect.left} x {device.rect.bottom - device.rect.top}
               </div>

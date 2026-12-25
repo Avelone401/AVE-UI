@@ -1,27 +1,30 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use parking_lot::RwLock;
-use rand::RngExt;
-use seelen_core::resource::WallpaperCollection;
-use seelen_core::resource::WallpaperId;
+use seelen_core::resource::{WallpaperCollection, WallpaperId, WidgetId};
 use seelen_core::state::WorkspaceId;
 use seelen_core::system_state::MonitorId;
 use tokio::sync::{Notify, mpsc};
-use tokio::time::Instant;
 use uuid::Uuid;
 
 use crate::error::{Result, ResultLogExt};
 use crate::get_tokio_handle;
-use crate::state::{FULL_STATE, StateEvent, StateManager};
+use crate::state::{FULL_STATE, StateEvent, StateManager, is_game_in_front};
 use crate::system_modules::monitors::MonitorManager;
 
 use crate::virtual_desktops::domain::VirtualDesktopEvent;
 
-/// Tracks the current wallpaper index for each collection
-static COLLECTION_INDICES: LazyLock<Arc<RwLock<HashMap<Uuid, usize>>>> =
+use super::playlist::PlaylistOrder;
+use super::rotation::RotationClock;
+
+/// How many wallpapers of each collection have been passed, negative when going back.
+static COLLECTION_STEPS: LazyLock<Arc<RwLock<HashMap<Uuid, i64>>>> =
     LazyLock::new(|| Arc::new(RwLock::new(HashMap::new())));
+
+/// The random order is another one each time that the app starts.
+static SHUFFLE_SEED: LazyLock<u64> = LazyLock::new(rand::random);
 
 static MANUAL_CHANGE_SENDER: OnceLock<mpsc::UnboundedSender<ChangeDirection>> = OnceLock::new();
 
@@ -120,58 +123,24 @@ impl WorkspaceWallpapersManager {
     ) -> Option<WallpaperId> {
         let collection_id = Self::get_collection_id(monitor_id, workspace_id)?;
         let collection = Self::get_collection(&collection_id)?;
+        let steps = COLLECTION_STEPS
+            .read()
+            .get(&collection_id)
+            .copied()
+            .unwrap_or(0);
 
-        if collection.wallpapers.is_empty() {
-            return None;
-        }
-
-        let indices = COLLECTION_INDICES.read();
-        let index = indices.get(&collection_id).copied().unwrap_or(0);
-        let wallpaper_index = index % collection.wallpapers.len();
-
-        collection.wallpapers.get(wallpaper_index).cloned()
+        let index = Self::playlist_order().index_after(steps, collection.wallpapers.len())?;
+        collection.wallpapers.get(index).cloned()
     }
 
-    /// Increment the index for a collection
-    fn increment_collection_index(collection_id: &Uuid, direction: ChangeDirection) {
-        let collection = match Self::get_collection(collection_id) {
-            Some(c) => c,
-            None => return,
-        };
-
-        if collection.wallpapers.is_empty() {
-            return;
-        }
-
-        let state = FULL_STATE.load();
-        // Randomize only makes sense if there are more than 2 wallpapers
-        let randomize = state.settings.by_widget.wall.randomize && collection.wallpapers.len() > 2;
-
-        let mut indices = COLLECTION_INDICES.write();
-        let current_index = indices.get(collection_id).copied().unwrap_or(0);
-
-        let new_index = if randomize {
-            let mut rng = rand::rng();
-            loop {
-                let random_index = rng.random_range(0..collection.wallpapers.len());
-                if random_index != current_index {
-                    break random_index;
-                }
+    fn playlist_order() -> PlaylistOrder {
+        if FULL_STATE.load().settings.by_widget.wall.randomize {
+            PlaylistOrder::Shuffled {
+                seed: *SHUFFLE_SEED,
             }
         } else {
-            match direction {
-                ChangeDirection::Next => (current_index + 1) % collection.wallpapers.len(),
-                ChangeDirection::Previous => {
-                    if current_index == 0 {
-                        collection.wallpapers.len() - 1
-                    } else {
-                        current_index - 1
-                    }
-                }
-            }
-        };
-
-        indices.insert(*collection_id, new_index);
+            PlaylistOrder::AsListed
+        }
     }
 
     /// Update wallpapers for all workspaces
@@ -200,9 +169,14 @@ impl WorkspaceWallpapersManager {
             active_collections.insert(collection_id);
         }
 
-        // Increment index for all active collections
-        for collection_id in active_collections {
-            Self::increment_collection_index(&collection_id, direction);
+        {
+            let mut steps = COLLECTION_STEPS.write();
+            for collection_id in active_collections {
+                *steps.entry(collection_id).or_default() += match direction {
+                    ChangeDirection::Next => 1,
+                    ChangeDirection::Previous => -1,
+                };
+            }
         }
 
         {
@@ -229,23 +203,26 @@ impl WorkspaceWallpapersManager {
 
     /// Main rotation loop
     async fn rotation_loop(mut rx: mpsc::UnboundedReceiver<ChangeDirection>) -> Result<()> {
-        let mut period_start = Instant::now();
+        let mut clock = RotationClock::start(Instant::now());
         loop {
             // Recomputed on each iteration, so an interval change applies to the current period
-            let deadline = period_start + Self::get_interval_duration();
+            let deadline = clock.deadline(Self::get_interval_duration());
 
             // Wait for either the interval to elapse, a manual change to be triggered or settings to change
             tokio::select! {
-                _ = tokio::time::sleep_until(deadline) => {
-                    log::trace!("Automatic wallpaper rotation triggered");
-                    Self::update_all_wallpapers(ChangeDirection::Next);
-                    period_start = Instant::now();
+                _ = tokio::time::sleep_until(deadline.into()) => {
+                    if clock.finish_period(Instant::now(), is_game_in_front()) {
+                        log::trace!("Automatic wallpaper rotation triggered");
+                        Self::update_all_wallpapers(ChangeDirection::Next);
+                    } else {
+                        log::trace!("Automatic wallpaper rotation postponed, a game is in front");
+                    }
                 }
                 direction = rx.recv() => {
                     if let Some(direction) = direction {
                         log::trace!("Manual wallpaper change triggered: {:?}", direction);
                         Self::update_all_wallpapers(direction);
-                        period_start = Instant::now();
+                        clock = RotationClock::start(Instant::now());
                     }
                 }
                 _ = SETTINGS_CHANGED.notified() => {}
@@ -255,19 +232,31 @@ impl WorkspaceWallpapersManager {
 
     /// Manually advance to next wallpaper
     pub fn next() {
-        if let Some(sender) = MANUAL_CHANGE_SENDER.get()
-            && let Err(e) = sender.send(ChangeDirection::Next)
-        {
-            log::warn!("Failed to send next wallpaper command: {}", e);
+        if Self::is_managed_by_system() {
+            super::native_wallpaper::next();
+            return;
         }
+        Self::change_manually(ChangeDirection::Next);
     }
 
     /// Manually go to previous wallpaper
     pub fn previous() {
+        if Self::is_managed_by_system() {
+            log::debug!("The slideshow of the system can't go back");
+            return;
+        }
+        Self::change_manually(ChangeDirection::Previous);
+    }
+
+    fn is_managed_by_system() -> bool {
+        !FULL_STATE.load().is_widget_enabled(&WidgetId::known_wall())
+    }
+
+    fn change_manually(direction: ChangeDirection) {
         if let Some(sender) = MANUAL_CHANGE_SENDER.get()
-            && let Err(e) = sender.send(ChangeDirection::Previous)
+            && let Err(e) = sender.send(direction)
         {
-            log::warn!("Failed to send previous wallpaper command: {}", e);
+            log::warn!("Failed to send {direction:?} wallpaper command: {e}");
         }
     }
 }

@@ -2,6 +2,7 @@ import type { Icon, IconPackEntry } from "@seelen-ui/lib/types";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { Button, Input, message } from "antd";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { iconPacks } from "../../state/resources.ts";
 
@@ -22,6 +23,7 @@ function resolveAsSrc(parent: string, icon: Icon): Icon {
 
 export function SystemIconPackView() {
   const [filterValue, setFilterValue] = useState("");
+  const { t } = useTranslation();
 
   const entries = useMemo(() => {
     const system = iconPacks.value.find((i) => i.id === "@system/icon-pack");
@@ -42,11 +44,11 @@ export function SystemIconPackView() {
     <>
       <SettingsGroup>
         <SettingsOption>
-          <b>Search</b>
+          <b>{t("search")}</b>
           <Input
             value={filterValue}
             onChange={(e) => setFilterValue(e.currentTarget.value)}
-            placeholder="example: discord..."
+            placeholder="discord..."
           />
         </SettingsOption>
       </SettingsGroup>

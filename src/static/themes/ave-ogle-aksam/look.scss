@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The evening of `ave-ogle`: navy, and the light of the houses comes through the holes.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #1a222d;
+  --ave-surface: #2a3442;
+  --ave-chrome: #232c39;
+  --ave-elevated: #33404f;
+  --ave-border: #46546a;
+  --ave-border-strong: #8494a6;
+  --ave-scrollbar: #66778c;
+
+  --ave-text: #eef2f5;
+  --ave-text-secondary: #ccd5de;
+  --ave-text-muted: #b0bcc8;
+
+  --ave-accent: #ffd07a;
+  --ave-accent-hover: #f3bd55;
+  --ave-accent-text: #ffd992;
+  --ave-on-accent: #1d2735;
+
+  --ave-hover: #3b4858;
+  --ave-pressed: #212a36;
+  --ave-selected: #434a4e;
+
+  --ave-success: #93dba5;
+  --ave-warning: #ffd07a;
+  --ave-danger: #ffb3a7;
+  --ave-danger-tint: #4b2a2a;
+  --ave-on-danger: #2a0c08;
+
+  --ave-caption: radial-gradient(circle, var(--ave-mark) 1.4px, transparent 1.9px) 0 100% / 10px 8px repeat-x, #232c39;
+  --ave-caption-text: #eef2f5;
+
+  --ave-round: 0;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

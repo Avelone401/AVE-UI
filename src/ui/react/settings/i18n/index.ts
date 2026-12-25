@@ -15,6 +15,11 @@ i18n.use(initReactI18next).init(
   undefined,
 );
 
+// the upper case of some letters depends on the language of the page
+i18n.on("languageChanged", (language) => {
+  document.documentElement.lang = language;
+});
+
 async function loadTranslations() {
   const translations: Record<SupportedLanguagesCode, { default: string }> = {
     en: await import("./translations/en.yml"),

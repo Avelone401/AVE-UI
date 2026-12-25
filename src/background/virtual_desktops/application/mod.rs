@@ -1,4 +1,6 @@
 pub mod native_wallpaper;
+mod playlist;
+mod rotation;
 mod storage;
 mod wallpapers;
 
@@ -191,7 +193,7 @@ impl VdManager {
     pub fn workspace_of(&self, window: &Window) -> Result<WorkspaceId> {
         Ok(self
             .get_workspace_of_window(window.handle())
-            .ok_or("This window is not binded to a seelen ui workspace")?)
+            .ok_or("This window is not bound to a workspace")?)
     }
 
     pub fn get_monitor_of_workspace(&self, workspace_id: &WorkspaceId) -> Option<MonitorId> {
@@ -565,7 +567,7 @@ impl DesktopWorkspaceExt for DesktopWorkspace {
                 // fires on the hook thread before this thread reaches the push.
                 RESTORED_EVENT_QUEUE.push(*addr);
                 // use the sync variant instead of async cuz it will keep the order of restoring
-                window.set_state(WindowState::Restored).log_error();
+                window.unminimize().log_error();
             }
             MINIMIZED_BY_WORKSPACES.remove_sync(addr);
 
@@ -675,6 +677,12 @@ impl VdManager {
                 Self::instance().move_to_top(window_id);
             }
             WindowEvent::RectChanged => {
+                // A minimized window isn't on any monitor, the OS reports the one where it would
+                // restore the window instead of the one where the user left it.
+                if window.is_minimized() {
+                    return Ok(());
+                }
+
                 let manager = Self::instance();
                 if manager.is_pinned(&window_id) {
                     return Ok(());

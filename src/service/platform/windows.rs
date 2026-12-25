@@ -1,4 +1,5 @@
-use slu_utils::windows::WindowsString;
+use slu_ipc::identity::seelen;
+use slu_utils::windows::{WindowsString, mutex_exists};
 use std::path::PathBuf;
 
 use windows::Win32::{
@@ -19,7 +20,7 @@ pub fn prepare_process() -> Result<()> {
 // https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createmutexw
 pub fn is_already_running() -> bool {
     let session_id = WindowsApi::current_session_id();
-    let mutex_name = format!("Local\\Seelen-UI-Service-Instance-{session_id}");
+    let mutex_name = slu_ipc::identity::service_mutex(session_id);
     let mutex_name_wide = WindowsString::from_str(&mutex_name);
 
     // Try to create a named mutex specific to the current session
@@ -38,6 +39,12 @@ pub fn is_already_running() -> bool {
     // Keep the handle alive by leaking it (will be released when process exits)
     Box::leak(Box::new(handle));
     false
+}
+
+pub fn is_seelen_running() -> bool {
+    let session_id = WindowsApi::current_session_id();
+    mutex_exists(&seelen::instance_mutex(session_id))
+        || mutex_exists(&seelen::service_mutex(session_id))
 }
 
 pub fn wait_for_native_shell() {

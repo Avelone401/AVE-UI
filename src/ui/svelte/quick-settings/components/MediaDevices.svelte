@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke, SeelenCommand } from "@seelen-ui/lib";
   import { Icon } from "libs/ui/svelte/components/Icon";
+  import { percent } from "libs/ui/svelte/utils/i18n";
   import { state } from "../state.svelte";
   import { throttle } from "lodash";
   import { t } from "../i18n";
@@ -42,7 +43,7 @@
       step={1}
     />
     <span class="quick-settings-percentage">
-      {Math.round(defaultOutput.volume * 100)}%
+      {$percent(defaultOutput.volume * 100)}
     </span>
   </div>
 {/if}
@@ -64,7 +65,7 @@
       step={1}
     />
     <span class="quick-settings-percentage">
-      {Math.round(defaultInput.volume * 100)}%
+      {$percent(defaultInput.volume * 100)}
     </span>
   </div>
 {/if}

@@ -1,4 +1,4 @@
-//! Startup entry used to launch the Seelen UI service on user logon.
+//! Startup entry used to launch the AVE UI service on user logon.
 //!
 //! Registering/unregistering the entry needs elevation, so it is done by the service itself
 //! (`SvcAction::SetStartup`); the app only reads it and uses it to launch the service.
@@ -16,6 +16,11 @@ use crate::error::Result;
 /// Whether the service is configured to start on user logon.
 pub fn is_enabled() -> Result<bool> {
     imp::is_enabled()
+}
+
+/// Whether Seelen UI is also installed and configured to start on user logon.
+pub fn is_seelen_enabled() -> Result<bool> {
+    imp::is_seelen_enabled()
 }
 
 /// Launches the service through its startup entry, so it starts with the privileges it was

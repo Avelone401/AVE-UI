@@ -42,6 +42,8 @@ pub mod apps;
 pub mod bluetooth;
 pub mod brightness;
 pub mod clipboard;
+pub mod discord;
+pub mod equalizer;
 pub mod focus_assist;
 pub mod fonts;
 pub mod jump_lists;

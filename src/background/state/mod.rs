@@ -29,7 +29,9 @@ use self::application::BUNDLED_SETTINGS_BY_APP;
 pub use self::{
     application::{
         AppSettings, FULL_STATE, PERFORMANCE_MODE, StateManager, TOOLBAR_ITEMS_MANAGER,
-        WEG_ITEMS_MANAGER, initialize_user_resources_watcher,
+        WEG_ITEMS_MANAGER, end_manual_game_mode, initial_items as initial_toolbar_items,
+        initialize_user_resources_watcher, is_auto_game_in_front, is_game_in_front,
+        is_manual_game_mode, restore_notifications, set_manual_game_mode,
     },
     domain::StateEvent,
 };
@@ -46,6 +48,9 @@ fn register_webviews_bridge() {
             StateEvent::PerformanceModeChanged { mode } => {
                 emit_to_webviews(SeelenEvent::StatePerformanceModeChanged, mode);
             }
+            StateEvent::GameModeChanged { enabled } => {
+                emit_to_webviews(SeelenEvent::StateGameModeChanged, enabled);
+            }
         });
     });
 }
@@ -57,7 +62,9 @@ impl crate::tauri_handlers::Handlers {
 
     pub fn state_write_toolbar_items(webview: WebviewWindow, items: ToolbarState) -> Result<()> {
         request_widget_permission(&webview, WidgetPerm::ModifyConfiguration)?;
-        TOOLBAR_ITEMS_MANAGER.write(items)
+        let saved = TOOLBAR_ITEMS_MANAGER.write(items)?;
+        emit_to_webviews("toolbar::items-changed", &saved);
+        Ok(())
     }
 
     pub fn state_get_weg_items() -> WegItems {
@@ -101,7 +108,6 @@ impl crate::tauri_handlers::Handlers {
             state
         });
         FULL_STATE.load().write_settings()?;
-        crate::backups::application::on_settings_saved();
         Ok(())
     }
 
@@ -110,12 +116,19 @@ impl crate::tauri_handlers::Handlers {
     }
 
     pub fn state_request_wallpaper_addition() -> Result<()> {
+        let supported = [
+            Wallpaper::SUPPORTED_IMAGES.as_slice(),
+            &Wallpaper::SUPPORTED_VIDEOS,
+        ]
+        .concat();
         get_app_handle()
             .dialog()
             .file()
-            .set_title("Pick Wallpapers")
-            .add_filter("video", &Wallpaper::SUPPORTED_VIDEOS)
-            .add_filter("image", &Wallpaper::SUPPORTED_IMAGES)
+            .set_title(t!("wallpaper.pick_files"))
+            // the first one is the initially selected
+            .add_filter(t!("wallpaper.images_and_videos"), &supported)
+            .add_filter(t!("wallpaper.images"), &Wallpaper::SUPPORTED_IMAGES)
+            .add_filter(t!("wallpaper.videos"), &Wallpaper::SUPPORTED_VIDEOS)
             .pick_files(|picked| {
                 for path in picked.unwrap_or_default() {
                     if let Ok(path) = path.simplified().into_path() {
@@ -140,5 +153,15 @@ impl crate::tauri_handlers::Handlers {
     pub fn state_get_performance_mode() -> PerformanceMode {
         register_webviews_bridge();
         PERFORMANCE_MODE.load()
+    }
+
+    pub fn state_get_game_mode() -> bool {
+        register_webviews_bridge();
+        is_manual_game_mode()
+    }
+
+    pub fn state_set_game_mode(enabled: bool) -> bool {
+        register_webviews_bridge();
+        set_manual_game_mode(enabled)
     }
 }

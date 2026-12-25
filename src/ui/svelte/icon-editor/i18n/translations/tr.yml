@@ -1,20 +1,20 @@
 angle: Açı
-approximately_square: Yaklaşık kare
+approximately_square: Kareye yakın (kutuyu tamamen doldurur)
 background: Arka plan
 brush_size: Fırça boyutu
 clear_draw: Çizimi temizle
 delete: Özel simgeyi sil
-draw_color: Renk çiz
-draw_mode_off: Çizmek
-draw_mode_on: Çizim
-gradient: Gradyan
-none: Yok (şeffaf)
+draw_color: Çizim rengi
+draw_mode_off: Çiz
+draw_mode_on: Çiziliyor
+gradient: Renk geçişi
+none: Yok (saydam)
 pick_image: Resim seç
-position_x: Konum X
-position_y: Y Konumu
+position_x: Yatay konum
+position_y: Dikey konum
 reset: Sıfırla
-save: Kaydetmek
+save: Kaydet
 saving: Kaydediliyor...
 scale: Ölçek
 solid: Düz renk
-title: Özel Simge Düzenleyici
+title: Özel simge düzenleyici

@@ -1,14 +1,20 @@
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
-use slu_ipc::{IPC, ServiceIpc, messages::SvcAction};
+use slu_ipc::{IPC, ServiceIpc, identity::SERVICE_EXE, messages::SvcAction};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use crate::{
     app::get_app_handle,
     error::Result,
     get_tokio_handle,
-    platform::{info::was_installed_using_msix, paths, shell, startup},
+    platform::{shell, startup},
 };
+
+/// How long the service can take to open its IPC after it was asked to start.
+const SERVICE_START_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub struct ServicePipe;
 
@@ -33,52 +39,39 @@ impl ServicePipe {
     }
 
     pub fn service_path() -> Result<PathBuf> {
-        let service_path = if was_installed_using_msix() {
-            paths::local_data_dir()?.join("Microsoft\\WindowsApps\\slu-service.exe")
-        } else {
-            std::env::current_exe()?.with_file_name("slu-service.exe")
-        };
-        Ok(service_path)
+        Ok(std::env::current_exe()?.with_file_name(SERVICE_EXE))
     }
 
-    // the service should be running since installer will start it or startup task scheduler
-    // so if the service is not running, we need to start it (common on msix setup)
+    /// Starts the service and waits until it can receive messages. It only runs before the app if
+    /// the user enabled the startup entry.
     pub async fn start_service() -> Result<()> {
-        let Err(err) = startup::launch_service(&Self::service_path()?) else {
-            return Ok(());
-        };
-
-        log::debug!("Can not start service via startup entry: {err}");
-
         let service_path = Self::service_path()?;
-        let result = shell::execute(&service_path.to_string_lossy(), None, None, true);
 
-        if let Err(err) = result {
-            log::error!("First attempt to start service failed: {err}");
-            let try_again = get_app_handle()
-                .dialog()
-                .message(t!("service.not_running_description"))
-                .title(t!("service.not_running"))
-                .kind(MessageDialogKind::Info)
-                .buttons(MessageDialogButtons::OkCustom(
-                    t!("service.not_running_ok").to_string(),
-                ))
-                .blocking_show();
+        if let Err(err) = startup::launch_service(&service_path) {
+            log::debug!("Can not start service via startup entry: {err}");
+            let result = shell::execute(&service_path.to_string_lossy(), None, None, true);
 
-            if try_again {
-                shell::execute(&service_path.to_string_lossy(), None, None, true)?;
+            if let Err(err) = result {
+                log::error!("First attempt to start service failed: {err}");
+                let try_again = get_app_handle()
+                    .dialog()
+                    .message(t!("service.not_running_description"))
+                    .title(t!("service.not_running"))
+                    .kind(MessageDialogKind::Info)
+                    .buttons(MessageDialogButtons::OkCustom(
+                        t!("service.not_running_ok").to_string(),
+                    ))
+                    .blocking_show();
+
+                if try_again {
+                    shell::execute(&service_path.to_string_lossy(), None, None, true)?;
+                }
+                return Err(err);
             }
-            return Err(err);
         }
 
-        let mut counter = 0;
-        while !Self::is_running() && counter < 10 {
-            log::debug!("Waiting for service IPC...");
-            counter += 1;
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        }
-
-        if counter == 10 {
+        // both ways return before the service has started, and the messages sent until then are lost
+        if !Self::wait_until_running(SERVICE_START_TIMEOUT).await {
             get_app_handle()
                 .dialog()
                 .message(t!("service.not_running_description"))
@@ -88,7 +81,18 @@ impl ServicePipe {
                 .blocking_show();
             return Err("Service not running".into());
         }
-
         Ok(())
+    }
+
+    async fn wait_until_running(timeout: Duration) -> bool {
+        let deadline = Instant::now() + timeout;
+        while !Self::is_running() {
+            if Instant::now() >= deadline {
+                return false;
+            }
+            log::debug!("Waiting for service IPC...");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        true
     }
 }

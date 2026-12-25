@@ -1,0 +1,44 @@
+@use "../../theme-kit/ave";
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #07142c;
+  --ave-surface: #112546;
+  --ave-chrome: #0d1b3a;
+  --ave-elevated: #0f2040;
+  --ave-border: #37558f;
+  --ave-border-strong: #5f8fd8;
+  --ave-scrollbar: #37558f;
+
+  --ave-text: #dceaff;
+  --ave-text-secondary: #b5cdf2;
+  --ave-text-muted: #93b0de;
+
+  --ave-accent: #5f8fd8;
+  --ave-accent-hover: #7ca3df;
+  --ave-accent-text: #cfe4ff;
+  --ave-on-accent: #07142c;
+
+  --ave-hover: #1d3a6e;
+  --ave-pressed: #25447b;
+  --ave-selected: #18325e;
+
+  --ave-success: #9fe8d8;
+  --ave-warning: #ffe08a;
+  --ave-danger: #ff9db0;
+  --ave-danger-tint: #401f3a;
+  --ave-on-danger: #2a0716;
+
+  --ave-bar: #0d1b3a;
+  --ave-bar-weight: 700;
+
+  --ave-border-width: 2px;
+  --ave-round: 0;
+  --ave-shadow-s: 2px 2px 0 #07142c;
+  --ave-shadow-m: 4px 4px 0 #07142c;
+  --ave-shadow-l: 6px 6px 0 #07142c;
+  --ave-font: "Courier New", Courier, monospace;
+  --ave-label-size: 0.72rem;
+  --ave-art-position: right center;
+}

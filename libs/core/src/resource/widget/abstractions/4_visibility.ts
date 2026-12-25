@@ -11,7 +11,7 @@ const debouncedClose = debounce(async () => {
   if (!(await window.isVisible())) {
     await window.close();
   }
-}, 30_000);
+}, 15_000);
 
 export class Widget_4 extends Widget_3 {
   protected _destroyOnHide = false;
@@ -37,7 +37,8 @@ export class Widget_4 extends Widget_3 {
   private _visibilitySubs = new Set<(visible: boolean) => void>();
   /**
    * Called synchronously when `show()`/`hide()` change the cached visibility, before the hide
-   * animation plays (so the widget can follow it).
+   * animation plays (so the widget can follow it). Also if the window was already visible when the
+   * widget is ready, e.g. because the page was reloaded.
    */
   public onVisibilityChange(cb: (visible: boolean) => void): () => void {
     this._visibilitySubs.add(cb);
@@ -46,7 +47,7 @@ export class Widget_4 extends Widget_3 {
     };
   }
 
-  private setVisible(visible: boolean): void {
+  protected setVisible(visible: boolean): void {
     if (this._visible === visible) return;
     this._visible = visible;
     this._visibilitySubs.forEach((cb) => cb(visible));

@@ -3,6 +3,7 @@ pub mod commands;
 pub mod common;
 mod domain;
 pub mod error;
+pub mod identity;
 pub mod messages;
 pub mod service;
 pub mod taskbar_guard;

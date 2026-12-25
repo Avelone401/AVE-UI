@@ -1,6 +1,7 @@
 import { invoke, SeelenCommand, SeelenEvent, Settings, subscribe, Widget } from "@seelen-ui/lib";
 import type { UserAppWindow } from "@seelen-ui/lib/types";
 import { type LazyRune, lazyRune } from "libs/ui/svelte/utils";
+import { WINDOW_PREVIEW_OWNER_EVENT } from "libs/ui/windowPreview.ts";
 import { locale } from "./i18n/index.ts";
 
 const settings = lazyRune(() => Settings.getAsync());
@@ -30,11 +31,22 @@ await subscribe(SeelenEvent.UserAppWindowsPreviewsChanged, (event) => {
 let hwnds = $state<string[]>([]);
 // Bumped on every trigger: the popup may be re-triggered for another dock item while visible.
 let triggerCount = $state(0);
+/** label of the dock that opened it */
+let openedBy: string | null = null;
 
 Widget.self.onTrigger(({ customArgs }) => {
   hwnds = (customArgs?.hwnds as string[]) ?? [];
+  openedBy = (customArgs?.openedBy as string | undefined) ?? null;
   triggerCount++;
+  notifyDocks();
 });
+Widget.self.onVisibilityChange(notifyDocks);
+
+function notifyDocks(): void {
+  Widget.self.webview
+    .emit(WINDOW_PREVIEW_OWNER_EVENT, Widget.self.visible ? openedBy : null)
+    .catch(console.error);
+}
 
 await Promise.all([interactables.init(), settings.init(), performanceMode.init()]);
 

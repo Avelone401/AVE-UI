@@ -4,7 +4,13 @@ import type esbuild from "esbuild";
 import fs, { promises as fsp } from "fs";
 import path from "path";
 
-async function copyDirIncremental(src: string, dest: string): Promise<void> {
+import { applyBrand } from "./brand.ts";
+
+async function copyDirIncremental(
+  src: string,
+  dest: string,
+  transform?: (text: string) => string,
+): Promise<void> {
   await fsp.mkdir(dest, { recursive: true });
   const entries = await fsp.readdir(src, { withFileTypes: true });
   await Promise.all(
@@ -12,11 +18,14 @@ async function copyDirIncremental(src: string, dest: string): Promise<void> {
       const srcPath = path.join(src, entry.name);
       const destPath = path.join(dest, entry.name);
       if (entry.isDirectory()) {
-        await copyDirIncremental(srcPath, destPath);
+        await copyDirIncremental(srcPath, destPath, transform);
       } else {
         const srcMtime = (await fsp.stat(srcPath)).mtimeMs;
         const destMtime = await fsp.stat(destPath).then((s) => s.mtimeMs).catch(() => 0);
-        if (srcMtime > destMtime) {
+        if (srcMtime <= destMtime) return;
+        if (transform) {
+          await fsp.writeFile(destPath, transform(await fsp.readFile(srcPath, "utf8")));
+        } else {
           await fsp.copyFile(srcPath, destPath);
         }
       }
@@ -48,7 +57,7 @@ export function createCopyPublicPlugin(appFolders: string[]): esbuild.Plugin {
               // Eythan: I did this to avoid doing a pr moving all the translations files to public folders.
               const translationsSrc = `src/ui/${folder}/i18n/translations`;
               if (fs.existsSync(translationsSrc)) {
-                copies.push(copyDirIncremental(translationsSrc, `dist/${folder}/translations`));
+                copies.push(copyDirIncremental(translationsSrc, `dist/${folder}/translations`, applyBrand));
               }
 
               await Promise.all(copies);
@@ -68,6 +77,19 @@ export function createCopyPublicPlugin(appFolders: string[]): esbuild.Plugin {
           console.error("Error in copy-public-by-entry plugin:", error);
         }
       });
+    },
+  };
+}
+
+/** Shows our name in the translations that are bundled with the code of the app. */
+export function createBrandPlugin(): esbuild.Plugin {
+  return {
+    name: "brand",
+    setup(build) {
+      build.onLoad({ filter: /[\\/]i18n[\\/]translations[\\/][^\\/]+\.yml$/ }, async ({ path }) => ({
+        contents: applyBrand(await fsp.readFile(path, "utf8")),
+        loader: "text",
+      }));
     },
   };
 }

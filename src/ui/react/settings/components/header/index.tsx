@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useSearchParams } from "react-router";
 
 import { RouteExtraInfo } from "./ExtraInfo.tsx";
-import { UpdateButton } from "./UpdateButton.tsx";
 import cs from "./index.module.css";
 import { themes as themeList, widgets as widgetList } from "../../state/resources.ts";
 import { hasChanges, needRestart, restoreToLastSaved, saveSettings } from "../../state/mod.ts";
@@ -31,7 +30,7 @@ export const Header = () => {
   const saveBtnLabel = needRestart.value ? t("save_and_restart") : t("save");
 
   let label: React.ReactNode = <span>null!?</span>;
-  let parts = location.pathname === "/" ? ["home"] : location.pathname.split("/").filter(Boolean);
+  let parts = location.pathname.split("/").filter(Boolean);
 
   if (parts[0] === "widget") {
     const widgetId = searchParams.get("id");
@@ -69,7 +68,6 @@ export const Header = () => {
         {ExtraInfo && <ExtraInfo />}
       </div>
       <div className={cs.actions}>
-        <UpdateButton />
         <Button
           style={{ minWidth: 60 }}
           type="default"
@@ -81,8 +79,7 @@ export const Header = () => {
         </Button>
         <Button
           style={{ minWidth: 60 }}
-          type="primary"
-          danger={!hasChanges.value}
+          type={hasChanges.value ? "primary" : "default"}
           onClick={SaveOrQuit}
         >
           {hasChanges.value ? saveBtnLabel : t("close")}

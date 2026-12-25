@@ -1,11 +1,15 @@
 mod apps_config;
 mod performance;
 mod settings;
+mod silenced_notifications;
 mod toolbar_items;
 mod weg_items;
 
-pub use performance::PERFORMANCE_MODE;
-pub use toolbar_items::TOOLBAR_ITEMS_MANAGER;
+pub use performance::{
+    PERFORMANCE_MODE, end_manual_game_mode, is_auto_game_in_front, is_game_in_front,
+    is_manual_game_mode, restore_notifications, set_manual_game_mode,
+};
+pub use toolbar_items::{TOOLBAR_ITEMS_MANAGER, initial_items};
 pub use weg_items::WEG_ITEMS_MANAGER;
 
 use arc_swap::ArcSwap;
@@ -194,7 +198,7 @@ impl AppSettings {
 }
 
 pub fn initialize_user_resources_watcher() -> Result<()> {
-    log::trace!("Starting Seelen UI Files Watcher");
+    log::trace!("Starting the watcher of the user files");
     let mut debouncer = new_debouncer(
         Duration::from_millis(100),
         None,
@@ -317,7 +321,7 @@ async fn process_changes(changed: &HashSet<PathBuf>) -> Result<()> {
     // important: settings changed should be the last one to avoid use unexisting state
     // like new recently added theme, plugin, widget, etc
     /* if settings_changed {
-        log::info!("Seelen Settings changed");
+        log::info!("Settings changed");
         self.read_settings();
         self.emit_settings()?;
     } */

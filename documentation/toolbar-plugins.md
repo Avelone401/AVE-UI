@@ -42,27 +42,31 @@ file) — not JSON, not a declarative object. The toolbar widget compiles and ru
 Each entry in `scopes` (case-insensitive) makes a set of fields available inside `template`/`tooltip`/`badge`/ `onClick`
 as top-level variables — no `scope.` prefix needed.
 
-| Scope               | Injected variables                                                                                              | Backing command(s)                                   |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `Date`              | `date` (formatted string)                                                                                       | local reactive clock                                 |
-| `Notifications`     | `count`, `dndActive`                                                                                            | `GetNotifications`, `GetNotificationsMode`           |
-| `Media`             | `defaultOutputDevice`, `defaultInputDevice`, `volume`, `isMuted`, `inputVolume`, `inputIsMuted`, `mediaSession` | `GetMediaSessions`, `GetMediaDevices`                |
-| `Network`           | `online`, `interfaces` (`NetworkAdapter[]`), `usingInterface`                                                   | `GetNetworkInternetConnection`, `GetNetworkAdapters` |
-| `Keyboard`          | `activeLang`, `activeKeyboard`, `activeLangPrefix`, `activeKeyboardPrefix`, `languages`, `imeState`             | `SystemGetLanguages`, `SystemGetImeState`            |
-| `User`              | `user` (includes computed `displayName`)                                                                        | `GetUser`                                            |
-| `Bluetooth`         | `devices`, `getIconNameForBTDevice(device)`                                                                     | `GetBluetoothDevices`                                |
-| `Power`             | `power` (`PowerStatus`), `powerMode`, `batteries` (`Battery[]`)                                                 | `GetPowerStatus`, `GetPowerMode`, `GetBatteries`     |
-| `FocusedApp`        | `focusedApp`                                                                                                    | `GetFocusedApp`                                      |
-| `Windows`           | `windows` (`UserAppWindow[]`: `id`, `title`, `umid`, `process.path`, …)                                         | `GetUserAppWindows`                                  |
-| `Workspaces`        | `workspaces`, `activeWorkspace`                                                                                 | `StateGetVirtualDesktops`                            |
-| `Disk`              | `disks` (`Disk[]`)                                                                                              | `GetSystemDisks`                                     |
-| `NetworkStatistics` | `networkStatistics`                                                                                             | `GetSystemNetwork`                                   |
-| `Memory`            | `memory` (`Memory`)                                                                                             | `GetSystemMemory`                                    |
-| `Cpu`               | `cores` (`Core[]`)                                                                                              | `GetSystemCores`                                     |
-| `Gpu`               | `gpus` (`Gpu[]`)                                                                                                | `GetSystemGpus`                                      |
-| `Tray`              | `trayIcons`                                                                                                     | `GetSystemTrayIcons`                                 |
-| `TrashBin`          | `trashBinInfo` (`TrashBinInfo`)                                                                                 | `GetTrashBinInfo`                                    |
-| `Waveform`          | `waveform` (`AudioWaveform`)                                                                                    | `GetMediaWaveform`                                   |
+| Scope               | Injected variables                                                                                                           | Backing command(s)                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `Date`              | `date` (formatted string), `time` (only the time of it), `fullDate` (weekday and long date)                                  | local reactive clock                                 |
+| `Notifications`     | `count`, `dndActive`                                                                                                         | `GetNotifications`, `GetNotificationsMode`           |
+| `Media`             | `defaultOutputDevice`, `defaultInputDevice`, `volume`, `isMuted`, `inputVolume`, `inputIsMuted`, `mediaSession`, `isPlaying` | `GetMediaSessions`, `GetMediaDevices`                |
+| `Network`           | `online`, `interfaces` (`NetworkAdapter[]`), `usingInterface`                                                                | `GetNetworkInternetConnection`, `GetNetworkAdapters` |
+| `Keyboard`          | `activeLang`, `activeKeyboard`, `activeLangPrefix`, `activeKeyboardPrefix`, `languages`, `imeState`                          | `SystemGetLanguages`, `SystemGetImeState`            |
+| `User`              | `user` (includes computed `displayName`)                                                                                     | `GetUser`                                            |
+| `Bluetooth`         | `devices`, `getIconNameForBTDevice(device)`                                                                                  | `GetBluetoothDevices`                                |
+| `Power`             | `power` (`PowerStatus`), `powerMode`, `batteries` (`Battery[]`)                                                              | `GetPowerStatus`, `GetPowerMode`, `GetBatteries`     |
+| `FocusedApp`        | `focusedApp`                                                                                                                 | `GetFocusedApp`                                      |
+| `Windows`           | `windows` (`UserAppWindow[]`: `id`, `title`, `umid`, `process.path`, …)                                                      | `GetUserAppWindows`                                  |
+| `Workspaces`        | `workspaces`, `activeWorkspace`                                                                                              | `StateGetVirtualDesktops`                            |
+| `Disk`              | `disks` (`Disk[]`)                                                                                                           | `GetSystemDisks`                                     |
+| `NetworkStatistics` | `networkStatistics`                                                                                                          | `GetSystemNetwork`                                   |
+| `Memory`            | `memory` (`Memory`)                                                                                                          | `GetSystemMemory`                                    |
+| `Cpu`               | `cores` (`Core[]`)                                                                                                           | `GetSystemCores`                                     |
+| `Gpu`               | `gpus` (`Gpu[]`)                                                                                                             | `GetSystemGpus`                                      |
+| `Tray`              | `trayIcons`                                                                                                                  | `GetSystemTrayIcons`                                 |
+| `TrashBin`          | `trashBinInfo` (`TrashBinInfo`)                                                                                              | `GetTrashBinInfo`                                    |
+| `Waveform`          | `waveform` (`AudioWaveform`)                                                                                                 | `GetMediaWaveform`                                   |
+| `Discord`           | `discord` (`DiscordVoice`)                                                                                                   | `GetDiscordVoice`                                    |
+
+`isPlaying` is true while any player plays; it only gets false after two seconds, so an item that depends on it doesn't
+blink between two songs.
 
 Shapes of the more structured values (generated TS, `libs/core/gen/types/`):
 
@@ -156,8 +160,9 @@ different scopes:
 
 ### Content scripts — `template`, `tooltip`, `badge`
 
-Run with `{ ...resolvedScopes, ...resolvedRemoteData, t }`, where `t(key, args)` is the i18n lookup function. You must
-`return` a value — the return value becomes the rendered content:
+Run with `{ ...resolvedScopes, ...resolvedRemoteData, t, formatPercent }`, where `t(key, args)` is the i18n lookup
+function and `formatPercent(value)` writes a value from 0 to 100 as the language of the user does (`50%`, `%50`). You
+must `return` a value — the return value becomes the rendered content:
 
 - Strings, numbers, and booleans are stringified directly.
 - Arrays are flattened and each item rendered in sequence.
@@ -173,6 +178,9 @@ Run with `{ ...resolvedScopes, ...resolvedRemoteData, t }`, where `t(key, args)`
     click doesn't run `onClick`, and `onAuxClick` doesn't run for the right button when `onContextMenu` is set. Pass
     `blinking: true` to make the button blink to request attention (like a system tray icon with unread messages)
   - `Group(...)` — a container grouping other elements
+  - `Spectrum({ width? })` — the sound that the computer is playing, as thin bars that go from the low to the high
+    tones; `width` is in pixels, 35 (twelve bars) by default. The sound is only analyzed while the element can be seen,
+    so return it only when there is something to show: `isPlaying ? Spectrum() : null`
 
 ```js title="src/static/plugins/tb_cpu_usage/plugin/template.js"
 const totalUsage = cores.reduce((total, core) => total + core.usage, 0);

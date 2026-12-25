@@ -1,0 +1,49 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The orange light of `ave-kara-aero`, both of them are dark.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #120e0a;
+  --ave-surface: #201913;
+  --ave-chrome: #1a140f;
+  --ave-elevated: #2b211a;
+  --ave-border: #514133;
+  --ave-border-strong: #8e7561;
+  --ave-scrollbar: #735f4f;
+
+  --ave-text: #f6f2ee;
+  --ave-text-secondary: #dfd2c8;
+  --ave-text-muted: #c8b6a8;
+
+  --ave-accent: #ab5008;
+  --ave-accent-fill: linear-gradient(180deg, #b95709, #ab5008 50%, #803a04 51%, #ab5008);
+  --ave-accent-hover: #803a04;
+  --ave-accent-text: #f79f59;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #f79f59;
+  --ave-progress: #ffb04a;
+
+  --ave-hover: #3a2d22;
+  --ave-pressed: #16110d;
+  --ave-selected: #442e1c;
+
+  --ave-success: #8fdc9c;
+  --ave-warning: #e6c679;
+  --ave-danger: #ffa08e;
+  --ave-danger-tint: #40221d;
+  --ave-on-danger: #2a0c06;
+
+  --ave-bar: linear-gradient(180deg, #433428, #2d231b 48%, #1a140f 52%, #261e17);
+  --ave-button: linear-gradient(180deg, #503e2f, #362a20 50%, #261e17 51%, #362a20);
+  --ave-input: #120e0a;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 18%);
+  --ave-art-position: center;
+}

@@ -1,0 +1,14 @@
+id: "@ave/koyu"
+metadata:
+  displayName:
+    en: AVE Dark
+    tr: AVE Koyu
+  description:
+    en: Dark gray windows with the raised edges of the old Windows.
+    tr: Eski Windows'taki gibi kabartma kenarlı, koyu gri pencereler.
+  tags:
+    - ave
+    - dark
+# the whole app follows it, also the settings window
+colorScheme: dark
+sharedStyles: !include look.scss

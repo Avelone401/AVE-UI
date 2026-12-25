@@ -10,7 +10,8 @@ use seelen_core::{
 
 use crate::{app::emit_to_webviews, error::Result};
 
-use self::{application::LanguageManager, domain::LanguageEvent};
+pub use self::application::LanguageManager;
+use self::domain::LanguageEvent;
 
 /// Manager instance, bridging its events to the webviews on first access.
 fn get_manager() -> &'static LanguageManager {

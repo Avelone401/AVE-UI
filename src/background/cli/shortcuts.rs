@@ -2,7 +2,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use seelen_core::{
     handlers::SeelenEvent,
-    state::shortcuts::{ResolvedShortcut, resolve_shortcuts, system_shortcut_declarations},
+    state::{
+        Settings,
+        shortcuts::{
+            ResolvedShortcut, resolve_shortcuts, system_shortcut_declarations, volume_key_shortcuts,
+        },
+    },
 };
 use slu_ipc::messages::SvcAction;
 
@@ -16,7 +21,7 @@ pub fn toggle_pause() -> Result<()> {
     let was_paused = SHORTCUTS_PAUSED.fetch_xor(true, Ordering::SeqCst);
     let now_paused = !was_paused;
     if now_paused {
-        send_pause_only()?;
+        send_while_paused(&FULL_STATE.load().settings)?;
     } else {
         send_all()?;
     }
@@ -32,15 +37,18 @@ fn send_all() -> Result<()> {
     ServicePipe::request(SvcAction::SetShortcuts(resolved))
 }
 
-fn send_pause_only() -> Result<()> {
-    let state = FULL_STATE.load();
+pub fn send_while_paused(settings: &Settings) -> Result<()> {
+    ServicePipe::request(SvcAction::SetShortcuts(shortcuts_while_paused(settings)))
+}
+
+/// The shortcut that resumes the others, and the volume keys.
+fn shortcuts_while_paused(settings: &Settings) -> Vec<ResolvedShortcut> {
     let decls = system_shortcut_declarations();
-    let shortcuts = decls
+    decls
         .iter()
         .find(|d| d.id == "shortcuts-pause-toggle")
         .and_then(|d| {
-            let keys = state
-                .settings
+            let keys = settings
                 .shortcuts
                 .shortcuts
                 .get("shortcuts-pause-toggle")
@@ -56,6 +64,28 @@ fn send_pause_only() -> Result<()> {
             }
         })
         .into_iter()
-        .collect();
-    ServicePipe::request(SvcAction::SetShortcuts(shortcuts))
+        .chain(volume_key_shortcuts(settings))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use seelen_core::state::SoundChannel;
+
+    use super::*;
+
+    #[test]
+    fn the_volume_keys_work_while_the_shortcuts_are_paused() {
+        let mut settings = Settings::default();
+        let only_resume = shortcuts_while_paused(&settings);
+        assert_eq!(only_resume.len(), 1);
+
+        settings.primary_sound_channel = Some(SoundChannel {
+            id: "exe:spotify.exe".to_owned(),
+            name: "Spotify".to_owned(),
+        });
+        let shortcuts = shortcuts_while_paused(&settings);
+        assert_eq!(shortcuts.len(), 4);
+        assert_eq!(shortcuts[0].keys, only_resume[0].keys);
+    }
 }

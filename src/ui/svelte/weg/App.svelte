@@ -3,21 +3,12 @@
   import { onMount } from "svelte";
   import { debounce } from "lodash";
   import Dock from "./components/Dock.svelte";
-  import { focused, widgetStatuses, windowsState } from "./state/windows.svelte.ts";
+  import { windowsState } from "./state/windows.svelte.ts";
   import { settingsState } from "./state/settings.svelte.ts";
-
-  const startMenuExes = ["SearchHost.exe", "StartMenuExperienceHost.exe"];
 
   const topWindowIsFullscreen = $derived(windowsState.topInteractableWindow?.isFullscreen);
 
-  const focusedIsAppsMenu = $derived(
-    startMenuExes.some((program) => (focused.value?.exe || "").endsWith(program)) ||
-      widgetStatuses.value.some(
-        (w) => w.widgetId === "@seelen/apps-menu" && w.webviewWindowId === focused.value?.id,
-      ),
-  );
-
-  const showWidget = $derived(!topWindowIsFullscreen || focusedIsAppsMenu);
+  const showWidget = $derived(!topWindowIsFullscreen || windowsState.isStartMenuFocused);
   const setWidgetVisibility = debounce((value: boolean) => {
     if (value) {
       Widget.self.show();

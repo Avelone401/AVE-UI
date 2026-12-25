@@ -1,6 +1,6 @@
-import { SupportedLanguages } from "@seelen-ui/lib";
+import { invoke, SeelenCommand, SeelenEvent, subscribe, SupportedLanguages } from "@seelen-ui/lib";
 import { Input, InputNumber, Select, Switch } from "antd";
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 
 import { startup } from "../../shared/tauri/infra.ts";
@@ -10,15 +10,18 @@ import {
   getHardwareAcceleration,
   getLanguage,
   getPollingInterval,
+  getSecondsOnHover,
   getStartOfWeek,
   getSuspendOnGameMode,
   setDateFormat,
   setHardwareAcceleration,
   setLanguage,
   setPollingInterval,
+  setSecondsOnHover,
   setStartOfWeek,
   setSuspendOnGameMode,
 } from "../application.ts";
+import { type Clock, clockOf, withClock } from "libs/ui/utils/clock.ts";
 
 import { SettingsGroup, SettingsOption } from "../../../components/SettingsBox/index.tsx";
 import { Colors } from "./Colors.tsx";
@@ -29,10 +32,38 @@ export function General() {
 
   const language = getLanguage();
   const dateFormat = getDateFormat();
+  const clock = clockOf(dateFormat);
   const startOfWeek = getStartOfWeek();
   const hardwareAcceleration = getHardwareAcceleration();
   const pollingInterval = getPollingInterval();
   const suspendOnGameMode = getSuspendOnGameMode();
+  const [gameMode, setGameMode] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+
+    invoke(SeelenCommand.StateGetGameMode)
+      .then((value) => {
+        if (active) setGameMode(value);
+      })
+      .catch(console.error);
+
+    subscribe(SeelenEvent.StateGameModeChanged, ({ payload }) => {
+      if (active) setGameMode(payload);
+    }).then((fn) => {
+      if (active) {
+        unlisten = fn;
+      } else {
+        fn();
+      }
+    });
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
 
   const { t } = useTranslation();
 
@@ -89,7 +120,6 @@ export function General() {
             <a
               href="https://momentjs.com/docs/#/displaying/format/"
               target="_blank"
-              style={{ opacity: 0.8 }}
             >
               {t("general.date_format_how_to")}
             </a>
@@ -104,6 +134,28 @@ export function General() {
               }}
             />
           }
+        />
+
+        <SettingsOption
+          label={t("general.clock")}
+          action={
+            <Select<Clock>
+              style={{ width: "200px" }}
+              value={clock}
+              disabled={!clock}
+              options={[
+                { label: t("general.clock_24h"), value: "24h" },
+                { label: t("general.clock_12h"), value: "12h" },
+              ]}
+              onSelect={(value) => setDateFormat(withClock(dateFormat, value))}
+            />
+          }
+        />
+
+        <SettingsOption
+          label={t("general.seconds_on_hover")}
+          description={t("general.seconds_on_hover_description")}
+          action={<Switch onChange={setSecondsOnHover} checked={getSecondsOnHover()} disabled={!clock} />}
         />
 
         <SettingsOption
@@ -130,6 +182,20 @@ export function General() {
           label={t("general.hardware_acceleration")}
           description={t("general.hardware_acceleration_description")}
           action={<Switch onChange={setHardwareAcceleration} checked={hardwareAcceleration} />}
+        />
+
+        <SettingsOption
+          label={t("general.game_mode")}
+          description={t("general.game_mode_description")}
+          action={
+            <Switch
+              checked={gameMode}
+              onChange={(enabled) => {
+                setGameMode(enabled);
+                invoke(SeelenCommand.StateSetGameMode, { enabled }).catch(console.error);
+              }}
+            />
+          }
         />
 
         <SettingsOption

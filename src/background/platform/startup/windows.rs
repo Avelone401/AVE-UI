@@ -1,3 +1,4 @@
+use slu_ipc::identity::{SERVICE_NAME, TASK_FOLDER, seelen};
 use slu_utils::windows::Com;
 use std::path::Path;
 
@@ -6,16 +7,22 @@ use windows_core::{BSTR, Interface};
 
 use crate::error::Result;
 
-const TASK_FOLDER: &str = r"\Seelen";
-const TASK_NAME: &str = "Seelen UI Service";
-
 pub fn is_enabled() -> Result<bool> {
+    has_trigger(TASK_FOLDER, SERVICE_NAME)
+}
+
+pub fn is_seelen_enabled() -> Result<bool> {
+    has_trigger(seelen::TASK_FOLDER, seelen::SERVICE_NAME)
+}
+
+/// The task always exists, it only has a trigger while it is enabled by the user.
+fn has_trigger(task_folder: &str, task_name: &str) -> Result<bool> {
     Com::run_with_context(|| unsafe {
         let task_service = connect_task_service()?;
         // Task Scheduler collections are 1-based
         let is_task_enabled = task_service
-            .GetFolder(&TASK_FOLDER.into())
-            .and_then(|folder| folder.GetTask(&TASK_NAME.into()))
+            .GetFolder(&task_folder.into())
+            .and_then(|folder| folder.GetTask(&task_name.into()))
             .and_then(|task| task.Definition())
             .and_then(|definition| definition.Triggers())
             .and_then(|triggers| triggers.get_Item(1))
@@ -28,7 +35,7 @@ pub fn launch_service(service_exe: &Path) -> Result<()> {
     Com::run_with_context(|| unsafe {
         let task_service = connect_task_service()?;
         let folder = task_service.GetFolder(&TASK_FOLDER.into())?;
-        let task = folder.GetTask(&TASK_NAME.into())?;
+        let task = folder.GetTask(&SERVICE_NAME.into())?;
 
         // Task Scheduler collections are 1-based
         let action: IExecAction2 = task.Definition()?.Actions()?.get_Item(1)?.cast()?;

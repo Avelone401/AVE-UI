@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::LazyLock};
+use std::{collections::HashMap, path::PathBuf, sync::LazyLock};
 
 use seelen_core::{
     Rect,
@@ -6,12 +6,15 @@ use seelen_core::{
 };
 use slu_utils::windows::{AppBarData, AppBarEdge as NativeEdge};
 use tauri::Manager;
-use windows::Win32::{
-    Foundation::{HWND, RECT},
-    Graphics::Gdi::{
-        RDW_ALLCHILDREN, RDW_ERASE, RDW_FRAME, RDW_INVALIDATE, RDW_UPDATENOW, RedrawWindow,
+use windows::{
+    Win32::{
+        Foundation::{HWND, RECT},
+        Graphics::Gdi::{
+            RDW_ALLCHILDREN, RDW_ERASE, RDW_FRAME, RDW_INVALIDATE, RDW_UPDATENOW, RedrawWindow,
+        },
+        UI::WindowsAndMessaging::{GW_HWNDNEXT, GetTopWindow, GetWindow, SWP_ASYNCWINDOWPOS},
     },
-    UI::WindowsAndMessaging::{GW_HWNDNEXT, GetTopWindow, GetWindow, SWP_ASYNCWINDOWPOS},
+    core::{Interface, PWSTR},
 };
 
 use crate::{
@@ -44,6 +47,10 @@ enum AppBarRequest {
     Unregister {
         label: String,
         hwnd: isize,
+    },
+    /// The widget was closed. It can be a widget without a reservation.
+    Release {
+        label: String,
     },
     /// Explorer was restarted (`TaskbarCreated`), so it lost every reservation.
     RestoreAll,
@@ -202,6 +209,11 @@ pub fn unregister_app_bar(webview: &tauri::WebviewWindow) -> Result<()> {
     })
 }
 
+/// Doesn't ask for the native window, that waits on the main thread and could not exist anymore.
+pub fn release_app_bar(label: String) -> Result<()> {
+    send_app_bar_request(AppBarRequest::Release { label })
+}
+
 pub fn listen_for_shell_restart() {
     use crate::windows_api::event_window::{TASKBAR_CREATED, subscribe_to_background_window};
     let taskbar_created = *TASKBAR_CREATED;
@@ -232,27 +244,39 @@ fn process_app_bar_requests(rx: crossbeam_channel::Receiver<AppBarRequest>) {
                 label,
                 mut reservation,
             } => {
-                reservation.confirmed_shell = bars
-                    .get(&label)
-                    .filter(|old| old.hwnd == reservation.hwnd)
-                    .and_then(|old| old.confirmed_shell);
+                let old = bars.get(&label).filter(|old| old.hwnd == reservation.hwnd);
+                reservation.confirmed_shell = old.and_then(|old| old.confirmed_shell);
+                let was_moved = old.is_some_and(|old| old.rect != reservation.rect);
                 if let Err(error) = reservation.apply() {
                     log::error!("Failed to register app bar {label}: {error}");
                 }
                 bars.insert(label, reservation);
+                if was_moved {
+                    reapply_app_bars(&mut bars);
+                }
             }
             AppBarRequest::Unregister { label, hwnd } => {
                 AppBarData::from_handle(HWND(hwnd as _)).remove();
                 if bars.get(&label).is_some_and(|bar| bar.hwnd == hwnd) {
                     bars.remove(&label);
+                    reapply_app_bars(&mut bars);
                 }
             }
-            AppBarRequest::RestoreAll => restore_app_bars(&mut bars),
+            AppBarRequest::Release { label } => {
+                if let Some(bar) = bars.remove(&label) {
+                    AppBarData::from_handle(HWND(bar.hwnd as _)).remove();
+                    reapply_app_bars(&mut bars);
+                }
+            }
+            AppBarRequest::RestoreAll => reapply_app_bars(&mut bars),
         }
     }
 }
 
-fn restore_app_bars(bars: &mut HashMap<String, BarReservation>) {
+/// Explorer moves a reservation away from its edge of the screen if other bar is already there, and
+/// leaves it like that after the other bar moves or is closed (e.g. the toolbar, when the dock takes
+/// its place). Then the windows would be maximized with a gap over the bar.
+fn reapply_app_bars(bars: &mut HashMap<String, BarReservation>) {
     bars.retain(|label, bar| {
         // A monitor disconnect or widget reload may have destroyed the window
         // since it requested its reservation.
@@ -262,9 +286,7 @@ fn restore_app_bars(bars: &mut HashMap<String, BarReservation>) {
             .is_some_and(|current| current.0 as isize == bar.hwnd);
         if alive {
             match bar.apply() {
-                Ok(()) => {
-                    log::debug!("Reapplied app bar reservation after TaskbarCreated: {label}")
-                }
+                Ok(()) => log::debug!("Reapplied app bar reservation: {label}"),
                 Err(error) => log::warn!("Failed to restore app bar {label}: {error}"),
             }
         }
@@ -295,6 +317,100 @@ pub fn lock_rasterization_scale_to_one(webview: &tauri::WebviewWindow) -> Result
 
         if let Err(err) = result {
             log::error!("Failed to lock webview rasterization scale: {err:?}");
+        }
+    })?;
+    Ok(())
+}
+
+/// Calls `on_drop` with the paths of the files that the page posts, see `fileDrag.ts`: a page can't
+/// know where a dropped file is. The message has to be a text, wry stops the others.
+///
+/// https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2webmessagereceivedeventargs2
+pub fn on_files_dropped(
+    webview: &tauri::WebviewWindow,
+    on_drop: impl Fn(Vec<PathBuf>) + Send + 'static,
+) -> Result<()> {
+    use webview2_com::{
+        Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2File, ICoreWebView2WebMessageReceivedEventArgs2,
+        },
+        WebMessageReceivedEventHandler, take_pwstr,
+    };
+
+    webview.with_webview(move |platform_webview| {
+        let result = (|| unsafe {
+            let core_webview = platform_webview.controller().CoreWebView2()?;
+            let handler =
+                WebMessageReceivedEventHandler::create(Box::new(move |_webview, args| {
+                    let Some(args) = args else {
+                        return Ok(());
+                    };
+                    let args: ICoreWebView2WebMessageReceivedEventArgs2 = args.cast()?;
+                    // the messages of the commands have none
+                    let Ok(objects) = args.AdditionalObjects() else {
+                        return Ok(());
+                    };
+
+                    let mut count = 0;
+                    objects.Count(&mut count)?;
+                    let mut paths = Vec::new();
+                    for idx in 0..count {
+                        let file: ICoreWebView2File = objects.GetValueAtIndex(idx)?.cast()?;
+                        let mut path = PWSTR::null();
+                        file.Path(&mut path)?;
+                        paths.push(PathBuf::from(take_pwstr(path)));
+                    }
+                    if !paths.is_empty() {
+                        on_drop(paths);
+                    }
+                    Ok(())
+                }));
+            core_webview.add_WebMessageReceived(&handler, &mut 0)
+        })();
+
+        if let Err(err) = result {
+            log::error!("Failed to listen for the dropped files: {err:?}");
+        }
+    })?;
+    Ok(())
+}
+
+// https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/process-related-events
+pub fn on_browser_exit(
+    webview: &tauri::WebviewWindow,
+    on_exit: impl Fn(u32) + Send + 'static,
+) -> Result<()> {
+    use webview2_com::{
+        Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_PROCESS_FAILED_KIND,
+            COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+        },
+        ProcessFailedEventHandler,
+    };
+
+    webview.with_webview(move |platform_webview| {
+        let result = (|| unsafe {
+            let core_webview = platform_webview.controller().CoreWebView2()?;
+            // it can't be asked once the process is gone
+            let mut process_id = 0;
+            core_webview.BrowserProcessId(&mut process_id)?;
+
+            let handler = ProcessFailedEventHandler::create(Box::new(move |_webview, args| {
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                if let Some(args) = args {
+                    args.ProcessFailedKind(&mut kind)?;
+                }
+                log::warn!("A process of the browser {process_id} failed: {kind:?}");
+                if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                    on_exit(process_id);
+                }
+                Ok(())
+            }));
+            core_webview.add_ProcessFailed(&handler, &mut 0)
+        })();
+
+        if let Err(err) = result {
+            log::error!("Failed to watch the browser process: {err:?}");
         }
     })?;
     Ok(())
@@ -345,6 +461,40 @@ pub fn simulate_memory_pressure(webview: &tauri::WebviewWindow) {
 
             if let Err(err) = result {
                 log::warn!("Memory.simulatePressureNotification failed: {err:?}");
+            }
+        })
+        .log_error();
+}
+
+/// Hints WebView2 to prioritize lower memory usage for background widget pages.
+pub fn set_low_memory_usage(webview: &tauri::WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, ICoreWebView2_19,
+    };
+    use windows_core::Interface;
+
+    webview
+        .with_webview(|platform_webview| {
+            let core_webview = match unsafe { platform_webview.controller().CoreWebView2() } {
+                Ok(core_webview) => core_webview,
+                Err(err) => {
+                    log::debug!("Failed to get ICoreWebView2 for low memory target: {err}");
+                    return;
+                }
+            };
+
+            let wv19 = match core_webview.cast::<ICoreWebView2_19>() {
+                Ok(wv19) => wv19,
+                Err(err) => {
+                    log::debug!("ICoreWebView2_19 not supported: {err}");
+                    return;
+                }
+            };
+
+            if let Err(err) = unsafe {
+                wv19.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW)
+            } {
+                log::warn!("SetMemoryUsageTargetLevel(LOW) failed: {err:?}");
             }
         })
         .log_error();

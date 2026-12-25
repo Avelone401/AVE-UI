@@ -1,28 +1,31 @@
 use std::{
     sync::{
-        Arc,
+        Arc, LazyLock,
         atomic::{AtomicU8, AtomicU64, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use seelen_core::{
     resource::{Widget, WidgetInstanceMode, WidgetStatus},
     system_state::WindowHandle,
 };
-use tauri::{Emitter, Listener};
+use tauri::{Emitter, Listener, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use uuid::Uuid;
 
 use crate::{
     app::get_app_handle,
+    error::ResultLogExt,
     get_tokio_handle,
     resources::RESOURCES,
     state::FULL_STATE,
     system_modules::monitors::MonitorManager,
-    utils::lock_free::SyncHashMap,
+    utils::lock_free::{SyncHashMap, TracedMutex},
     widgets::{
-        WidgetWebviewLabel, flush_pending_trigger,
+        WidgetWebviewLabel,
+        browser_exits::BrowserExits,
+        flush_pending_trigger,
         manager::{GAME_MODE_ACTIVE, WIDGET_MANAGER},
         notify_widget_statuses_change,
         webview::{self, WidgetWebview},
@@ -46,6 +49,8 @@ const LIVENESS_RELOAD_GRACE_PERIOD: Duration = Duration::from_secs(10);
 // memory pressure to their renderer and the JS heap balloons unchecked. Simulating it
 // periodically forces WebView2 to actually release freed pages back to the OS.
 const MEMORY_PRESSURE_INTERVAL: Duration = Duration::from_secs(30);
+
+static BROWSER_EXITS: LazyLock<TracedMutex<BrowserExits>> = LazyLock::new(Default::default);
 
 /// Identifies a pod among the ones that shared its label over time.
 static NEXT_POD_ID: AtomicU64 = AtomicU64::new(0);
@@ -167,6 +172,45 @@ impl WidgetDeployment {
 
     pub fn kill_pod(&self, label: &WidgetWebviewLabel) {
         self.pods.remove(label);
+    }
+
+    /// Collects mounted webview handles without calling synchronous window queries under locks.
+    pub fn mounted_webviews(&self) -> Vec<(WidgetWebviewLabel, u64, tauri::WebviewWindow)> {
+        let mut mounted = Vec::new();
+        self.pods.for_each(|(_, pod)| {
+            if let Some(window) = &pod.window {
+                mounted.push((pod.label.clone(), pod.id, window.handle()));
+            }
+        });
+        mounted
+    }
+
+    /// Destroys a hidden mounted pod for a lazy widget and immediately reconciles so `Single`
+    /// lazy widgets always keep a `Pending` pod ready for the next trigger.
+    ///
+    /// Returns the removed pod so the caller can drop its native window outside registry locks.
+    pub fn prune_pod_if_matches(
+        &self,
+        label: &WidgetWebviewLabel,
+        pod_id: u64,
+    ) -> Option<WidgetPod> {
+        if !self.definition.lazy {
+            return None;
+        }
+        let removed = self.pods.with_lock(|pods| {
+            let should_remove = pods
+                .get(label)
+                .is_some_and(|pod| pod.id == pod_id && pod.window.is_some());
+            if should_remove {
+                pods.remove(label)
+            } else {
+                None
+            }
+        });
+        if removed.is_some() {
+            self.reconcile();
+        }
+        removed
     }
 }
 
@@ -400,6 +444,7 @@ impl WebviewCreation {
         };
 
         watch_destruction(&window, self.label.clone(), self.pod_id);
+        watch_browser_exit(&window, self.label.clone());
         if self.definition.debug {
             window.0.open_devtools();
         }
@@ -429,6 +474,26 @@ impl WebviewCreation {
     }
 }
 
+/// When the browser process ends (crash, ended from the task manager) its webviews can't even be
+/// reloaded. Destroying the window is enough here, [`watch_destruction`] creates it again.
+fn watch_browser_exit(window: &WidgetWebview, label: WidgetWebviewLabel) {
+    webview::on_browser_exit(&window.0, move |process_id| {
+        let recreate = BROWSER_EXITS
+            .lock()
+            .should_recreate(process_id, Instant::now());
+        if !recreate {
+            log::error!("The browser process keeps ending, {label} is not created again.");
+            return;
+        }
+
+        log::warn!("The browser process of {label} ended, creating its webview again.");
+        if let Some(window) = get_app_handle().get_webview_window(&label.raw) {
+            window.destroy().log_error();
+        }
+    })
+    .log_error();
+}
+
 fn watch_destruction(window: &WidgetWebview, label: WidgetWebviewLabel, pod_id: u64) {
     window.0.on_window_event(move |event| {
         if let tauri::WindowEvent::Destroyed = event {
@@ -451,6 +516,12 @@ fn watch_destruction(window: &WidgetWebview, label: WidgetWebviewLabel, pod_id: 
                             return Vec::new();
                         }
                         deploy.kill_pod(&label);
+                        if matches!(
+                            label.widget_id.as_str(),
+                            "@seelen/settings" | "@seelen/apps-menu"
+                        ) {
+                            crate::windows_api::trim_working_set();
+                        }
                         deploy.reconcile();
                         // suspend_all() destroys every widget when game mode starts; respawning
                         // here would bring them back on top of the game. resume_all() starts
@@ -479,4 +550,41 @@ fn is_mounting(label: &WidgetWebviewLabel) -> bool {
         })
         .flatten()
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prune_pod_keeps_pending_single_lazy_pod() {
+        let widget = Widget {
+            id: "@seelen/quick-settings".into(),
+            instances: WidgetInstanceMode::Single,
+            lazy: true,
+            ..Default::default()
+        };
+
+        let deploy = WidgetDeployment::new(Arc::new(widget));
+        deploy.reconcile();
+
+        assert_eq!(deploy.pods.len(), 1);
+        assert!(deploy.mounted_webviews().is_empty());
+
+        let (label, pod_id, status) = deploy
+            .pods
+            .map(|(k, v)| (k.clone(), v.id, *v.status()))
+            .into_iter()
+            .next()
+            .expect("reconcile should create a pending pod");
+        assert_eq!(status, WidgetStatus::Pending);
+
+        // Pruning must never delete a Pending pod (window: None)
+        assert!(deploy.prune_pod_if_matches(&label, pod_id).is_none());
+        assert_eq!(deploy.pods.len(), 1);
+        assert_eq!(
+            deploy.pods.get(&label, |pod| *pod.status()),
+            Some(WidgetStatus::Pending)
+        );
+    }
 }

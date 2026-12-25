@@ -4,6 +4,7 @@ import { matchIds } from "../utils.ts";
 import { debounce } from "lodash";
 import { emit, listen } from "@tauri-apps/api/event";
 import { plugins, toolbarItems as SaveFile } from "./getters.svelte.ts";
+import { withItem } from "./variants.ts";
 
 export { plugins };
 
@@ -146,6 +147,17 @@ listen<SyncPayload>("hidden::sync-toolbar-items", ({ payload }) => {
   }
 });
 
+listen<ToolbarState>("toolbar::items-changed", ({ payload }) => {
+  const current: ToolbarState = {
+    isReorderDisabled: _toolbarState.isReorderDisabled,
+    ...listToGroups(_toolbarState.items),
+  };
+  if (JSON.stringify(payload) !== JSON.stringify(current)) {
+    isRemoteUpdate = true;
+    _toolbarState = getStateFromStored(payload);
+  }
+});
+
 const emitSyncEvent = debounce((state: OptimisticToolbarState) => {
   emit<SyncPayload>("hidden::sync-toolbar-items", { source: CLIENT_ID, state });
 }, 300);
@@ -217,13 +229,14 @@ export const toolbarActions = {
       ],
     };
   },
-  addItem(id: PluginId) {
-    if (!plugins.value.some((p) => p.id === id)) return;
-    if (_toolbarState.items.some((item) => matchIds(item, id))) return;
-    _toolbarState = {
-      ..._toolbarState,
-      items: [..._toolbarState.items, id],
-    };
+  /** Returns whether it took the place of another item. */
+  addItem(id: PluginId): boolean {
+    if (!plugins.value.some((p) => p.id === id)) return false;
+    if (_toolbarState.items.some((item) => matchIds(item, id))) return false;
+    const items = withItem(_toolbarState.items, id);
+    const tookPlace = items.length === _toolbarState.items.length;
+    _toolbarState = { ..._toolbarState, items };
+    return tookPlace;
   },
   removeItem(id: string) {
     _toolbarState = {

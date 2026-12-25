@@ -1,0 +1,48 @@
+/**
+ * Structure of the items of the toolbar, the design is on the default theme.
+ *
+ * The bar that shows them gives the size with `--config-item-size` and `--item-padding`.
+ */
+
+.ft-bar-separator {
+  width: 8px;
+  height: 100%;
+}
+
+.ft-bar-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+  padding: var(--item-padding);
+  font-variant-numeric: tabular-nums;
+
+  figure,
+  img {
+    width: var(--config-item-size);
+    height: var(--config-item-size);
+    object-fit: contain;
+  }
+
+  .ft-bar-item-content {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--config-item-size);
+    min-width: 0;
+
+    > span {
+      text-wrap: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: pre;
+    }
+
+    button {
+      height: calc(var(--config-item-size) + var(--item-padding) * 2);
+      padding: var(--item-padding);
+      border: 0;
+    }
+  }
+}

@@ -8,7 +8,7 @@ use seelen_core::{
     system_state::{FolderChangedArgs, FolderType},
 };
 
-use crate::app::emit_to_webviews;
+use crate::{app::emit_to_webviews, error::Result};
 
 use self::{application::UserFoldersManager, domain::UserFoldersEvent};
 
@@ -47,5 +47,14 @@ fn folder_content(folder: FolderType) -> Vec<PathBuf> {
 impl crate::tauri_handlers::Handlers {
     pub fn get_user_folder_content(folder_type: FolderType) -> Vec<PathBuf> {
         folder_content(folder_type)
+    }
+
+    pub async fn get_file_thumbnail(path: PathBuf, size: u32) -> Result<Option<String>> {
+        // the first time that the system sees a file it has to open it
+        let thumbnail = tokio::task::spawn_blocking(move || {
+            UserFoldersManager::file_thumbnail(&path, size.clamp(16, 512))
+        });
+        // it isn't an error that a file has no thumbnail
+        Ok(thumbnail.await?.ok())
     }
 }

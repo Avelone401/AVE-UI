@@ -1,0 +1,14 @@
+id: "@ave/dither"
+metadata:
+  displayName:
+    en: Dither
+    tr: Dither
+  description:
+    en: Four blues and thick pixel edges.
+    tr: Dört ton mavi ve kalın piksel kenarlar.
+  tags:
+    - ave
+    - dark
+# the whole app follows it, also the settings window
+colorScheme: dark
+sharedStyles: !include look.scss

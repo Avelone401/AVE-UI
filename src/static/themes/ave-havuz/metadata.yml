@@ -1,0 +1,14 @@
+id: "@ave/havuz"
+metadata:
+  displayName:
+    en: Pool Day
+    tr: Pool Day
+  description:
+    en: A dark pool with neon pink.
+    tr: Neon pembeli karanlık bir havuz.
+  tags:
+    - ave
+    - dark
+# the whole app follows it, also the settings window
+colorScheme: dark
+sharedStyles: !include look.scss

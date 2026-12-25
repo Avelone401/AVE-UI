@@ -1,0 +1,50 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The night of `ave-arka-havuz`: the lights went out, the yellow is the only color left.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #141207;
+  --ave-surface: #201c0b;
+  --ave-chrome: #1a1709;
+  --ave-elevated: #2b2611;
+  --ave-border: #4a421c;
+  --ave-border-strong: #93843e;
+  --ave-scrollbar: #6f632c;
+
+  --ave-text: #f8edb6;
+  --ave-text-secondary: #dccf8c;
+  --ave-text-muted: #c2b473;
+
+  --ave-accent: #a5943a;
+  --ave-accent-hover: #bcab4c;
+  --ave-accent-text: #d8c768;
+  --ave-on-accent: #171304;
+  --ave-mark: #bcab4c;
+  --ave-progress: #bcab4c;
+
+  --ave-hover: #352f14;
+  --ave-pressed: #171407;
+  --ave-selected: #3a3416;
+
+  --ave-success: #a9d28f;
+  --ave-warning: #f0c060;
+  --ave-danger: #ffac7e;
+  --ave-danger-tint: #46220f;
+  --ave-on-danger: #241003;
+
+  --ave-caption: repeating-linear-gradient(90deg, #2c2710 0 2px, transparent 2px 14px), #1a1709;
+  --ave-caption-text: #f8edb6;
+  --ave-caption-label: #1a1709;
+
+  --ave-round: 0;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

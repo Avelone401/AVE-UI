@@ -26,7 +26,7 @@ use windows::{
 use super::window::get_window_rect;
 use crate::{domain::ThumbnailOverlay, error::Result, rect::Rect};
 
-const OVERLAY_CLASS: PCWSTR = w!("SeelenPositioningThumbnailOverlay");
+const OVERLAY_CLASS: PCWSTR = w!("AveUIPositioningThumbnailOverlay");
 
 /// Click-through, non-activating window spanning the virtual screen that hosts a DWM thumbnail
 /// of another window. It has no redirection bitmap, so the overlay itself draws nothing and only

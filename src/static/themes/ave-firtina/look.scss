@@ -1,0 +1,54 @@
+@use "../../theme-kit/ave";
+
+/*
+ * A road under a storm: purple gray windows, the title is a khaki strap with a pink stitch.
+ */
+
+:root {
+  color-scheme: dark !important;
+
+  --ave-sunken: #19171f;
+  --ave-surface: #282530;
+  --ave-chrome: #211e28;
+  --ave-elevated: #312d3a;
+  --ave-border: #5a4f5c;
+  --ave-border-strong: #8d7c8a;
+  --ave-scrollbar: #75667a;
+
+  --ave-text: #f3ebe4;
+  --ave-text-secondary: #d9ccd0;
+  --ave-text-muted: #bfaeb8;
+
+  --ave-accent: #a8233c;
+  --ave-accent-hover: #8f1c32;
+  --ave-accent-text: #f0a6b6;
+  --ave-on-accent: #ffffff;
+  --ave-mark: #e58fa3;
+  --ave-progress: #e0647b;
+
+  --ave-hover: #3d3746;
+  --ave-pressed: #1f1c26;
+  --ave-selected: #45422b;
+
+  --ave-success: #c3cc8c;
+  --ave-warning: #e8c878;
+  --ave-danger: #ffb27a;
+  --ave-danger-tint: #432a1c;
+  --ave-on-danger: #2a1204;
+
+  --ave-bar-line: #6b5866;
+
+  --ave-caption:
+    repeating-linear-gradient(90deg, var(--ave-mark) 0 8px, transparent 8px 14px) 0 calc(100% - 4px) / 100% 2px
+    no-repeat,
+    #45422b;
+  --ave-caption-text: #f3ebe4;
+  --ave-select: var(--ave-accent);
+  --ave-on-select: var(--ave-on-accent);
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

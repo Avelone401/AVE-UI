@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { AppOrFileWegItem } from "../../types.ts";
   import { settingsState } from "../../state/settings.svelte.ts";
-  import { getWindowsForItem, windowsState } from "../../state/windows.svelte.ts";
+  import { getWindowsForItem } from "../../state/itemWindows.ts";
+  import { windowsState } from "../../state/windows.svelte.ts";
   import UserApplicationItem from "./UserApplicationItem.svelte";
 
   interface Props {

@@ -1,0 +1,48 @@
+@use "../../theme-kit/ave";
+
+/*
+ * Concrete at noon: flat pale gray, one blue, and a row of the small holes of the wall.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #dbdfdf;
+  --ave-surface: #eceeec;
+  --ave-chrome: #e2e6e5;
+  --ave-elevated: #f6f7f5;
+  --ave-border: #bac2c7;
+  --ave-border-strong: #6f7a80;
+  --ave-scrollbar: #98a3a8;
+
+  --ave-text: #1d2529;
+  --ave-text-secondary: #3d484e;
+  --ave-text-muted: #525d63;
+
+  --ave-accent: #0b56b0;
+  --ave-accent-hover: #08448d;
+  --ave-accent-text: #0b4f9f;
+  --ave-on-accent: #ffffff;
+
+  --ave-hover: #dbe4ec;
+  --ave-pressed: #c6d3df;
+  --ave-selected: #d6e3f1;
+
+  --ave-success: #1c5f33;
+  --ave-warning: #6b5000;
+  --ave-danger: #ad1f12;
+  --ave-danger-tint: #f5d9d5;
+
+  --ave-input: #fbfcfb;
+
+  --ave-caption: radial-gradient(circle, var(--ave-mark) 1.4px, transparent 1.9px) 0 100% / 10px 8px repeat-x, #e2e6e5;
+  --ave-caption-text: #1d2529;
+
+  --ave-round: 0;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: 0 0 0 0 transparent;
+  --ave-shadow-m: 0 0 0 0 transparent;
+  --ave-shadow-l: 0 0 0 0 transparent;
+  --ave-art-position: center;
+}

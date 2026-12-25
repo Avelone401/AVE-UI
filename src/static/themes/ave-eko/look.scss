@@ -1,0 +1,47 @@
+@use "../../theme-kit/ave";
+
+/*
+ * The ecological side of Frutiger Aero: dew, leaves and green glass.
+ */
+
+:root {
+  color-scheme: light !important;
+
+  --ave-sunken: #e2efdc;
+  --ave-surface: #f5faf3;
+  --ave-chrome: #eaf4e6;
+  --ave-elevated: #fbfdfa;
+  --ave-border: #b4d2a7;
+  --ave-border-strong: #71a55a;
+  --ave-scrollbar: #92bd7f;
+
+  --ave-text: #1f3a12;
+  --ave-text-secondary: #325b20;
+  --ave-text-muted: #406430;
+
+  --ave-accent: #37791a;
+  --ave-accent-fill: linear-gradient(180deg, #3c831c, #37791a 50%, #28610f 51%, #3c831c);
+  --ave-accent-hover: #28610f;
+  --ave-accent-text: #2a5c14;
+  --ave-on-accent: #ffffff;
+  --ave-progress: #6cc02a;
+
+  --ave-hover: #dfeed8;
+  --ave-pressed: #cae3bf;
+  --ave-selected: #eaf4e6;
+
+  --ave-success: #1f6420;
+  --ave-warning: #6b4f00;
+  --ave-danger: #a8231a;
+  --ave-danger-tint: #f6d9d7;
+
+  --ave-bar: linear-gradient(180deg, #ffffff, #edf6ea 48%, #e2efdc 52%, #f3f9f1);
+  --ave-button: linear-gradient(180deg, #ffffff, #eaf4e6 50%, #dcecd5 51%, #f0f7ed);
+  --ave-input: #ffffff;
+
+  // no shadow outside of the windows, it turns off the sharpening of their text
+  --ave-shadow-s: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-m: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-shadow-l: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ave-art-position: center;
+}

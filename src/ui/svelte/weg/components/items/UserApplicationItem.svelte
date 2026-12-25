@@ -16,6 +16,7 @@
   } from "../../previewWidget.ts";
   import { pickNextWindowToFocus, shouldCycleWindowsOnClick } from "../../windowCycle.ts";
   import { CssHandled } from "libs/ui/svelte/utils/animations.ts";
+  import { isFileOver, onFileStay } from "libs/ui/svelte/utils/fileDrag.ts";
   import { getBadge } from "../../state/badge.svelte.ts";
   import Icon from "libs/ui/svelte/components/Icon/Icon.svelte";
   import { onDestroy } from "svelte";
@@ -51,7 +52,9 @@
     cancelHover();
     if (e.pointerType !== "mouse" || windows.length === 0 || e.buttons !== 0) return;
     hoverTimer = setTimeout(() => {
-      if (itemEl && windows.length > 0) triggerPreviewWidget(itemEl, windows, true).catch(console.error);
+      if (itemEl && windows.length > 0) {
+        triggerPreviewWidget(itemEl, windows, (item) => item.matches(":hover")).catch(console.error);
+      }
     }, hoverPreviewDelay());
   }
   function onPointerLeave() {
@@ -98,6 +101,17 @@
     }
   }
 
+  /** The user drags a file and wants to drop it on a window of this app. */
+  function bringWindowForFile() {
+    if (windows.length > 1 && settingsState.isPreviewWidgetEnabled) {
+      triggerPreviewWidget(itemEl!, windows, isFileOver).catch(console.error);
+      return;
+    }
+
+    const win = pickNextWindowToFocus(windows, null);
+    if (win) invoke(SeelenCommand.WegRaiseWindow, { id: win.id });
+  }
+
   function onAuxClick(e: MouseEvent) {
     if (e.button !== 1) return;
     if (settings?.middleClickAction === WegMiddleClickAction.OpenNewInstance) {
@@ -122,6 +136,7 @@
 
 <div
   bind:this={itemEl}
+  {@attach onFileStay(bringWindowForFile)}
   role="menu"
   tabindex="0"
   class="weg-item-overlay"

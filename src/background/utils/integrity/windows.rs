@@ -1,4 +1,5 @@
-use slu_utils::windows::WindowsString;
+use slu_ipc::identity::seelen;
+use slu_utils::windows::{WindowsString, mutex_exists};
 use windows::Win32::{
     Foundation::{ERROR_ALREADY_EXISTS, GetLastError},
     System::Threading::CreateMutexW,
@@ -22,11 +23,17 @@ fn is_uac_enabled() -> bool {
     enable_lua != 0
 }
 
+pub fn is_seelen_running() -> bool {
+    let session_id = WindowsApi::current_session_id();
+    mutex_exists(&seelen::instance_mutex(session_id))
+        || mutex_exists(&seelen::service_mutex(session_id))
+}
+
 // https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createmutexw
 pub fn is_already_running() -> bool {
     unsafe {
         let session_id = WindowsApi::current_session_id();
-        let mutex_name = format!("Local\\Seelen-UI-Instance-{}", session_id);
+        let mutex_name = slu_ipc::identity::instance_mutex(session_id);
         let mutex_name_wide = WindowsString::from_str(&mutex_name);
 
         // Try to create a named mutex specific to the current session

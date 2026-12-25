@@ -21,6 +21,7 @@ use windows::Win32::{
 use crate::{
     error::ResultLogExt,
     platform::window::Window,
+    resources::icon_extractor::is_glyph_image,
     system_modules::system_tray::{
         application::windows::{TrayState, util::Util},
         domain::{SystemTrayEvent, TrayIconConfig},
@@ -542,19 +543,6 @@ fn image_to_hash(icon_image: &image::RgbaImage) -> String {
     let mut hasher = DefaultHasher::new();
     icon_image.as_raw().hash(&mut hasher);
     format!("{:x}", hasher.finish())
-}
-
-/// Checks if every visible pixel has the same color, so the shape only lives in the
-/// alpha channel (theme dependent glyphs drawn for the taskbar) and it can be used as mask.
-fn is_glyph_image(icon_image: &image::RgbaImage) -> bool {
-    let mut visible = icon_image
-        .pixels()
-        .filter(|p| p[3] > 0)
-        .map(|p| [p[0], p[1], p[2]]);
-    let Some(base) = visible.next() else {
-        return false;
-    };
-    visible.all(|rgb| rgb == base)
 }
 
 /// Checks if the icon would change from the given patch.

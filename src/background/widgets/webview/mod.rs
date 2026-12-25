@@ -13,7 +13,7 @@ use seelen_core::{
     system_state::{AppBarEdge, MonitorId, WindowHandle},
 };
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use crate::{
     app::get_app_handle,
@@ -100,6 +100,13 @@ impl WidgetWebview {
             builder = imp::set_owner(builder, &Window::from(owner));
         }
 
+        // The drop targets of wry are registered on windows of the browser process, on the widgets
+        // that rarely works. The internal widgets use the events of the page.
+        let uses_page_drops = !matches!(widget.loader, WidgetLoader::ThirdParty);
+        if uses_page_drops {
+            builder = builder.disable_drag_drop_handler();
+        }
+
         let window = builder
             // wry silently denies new windows if no handler is set, so `target="_blank"` links
             // and `window.open` did nothing (tauri-plugin-shell used to intercept these clicks).
@@ -116,6 +123,18 @@ impl WidgetWebview {
 
         // Widgets handle their own show/hide animations, avoid the ones from the system.
         imp::disable_system_transitions(&window).log_error();
+        if widget.lazy || matches!(widget.preset, WidgetPreset::Popup) {
+            imp::set_low_memory_usage(&window);
+        }
+        if uses_page_drops {
+            let app = get_app_handle();
+            let label = label.raw.clone();
+            imp::on_files_dropped(&window, move |paths| {
+                app.emit_to(&label, "hidden::files-dropped", paths)
+                    .log_error();
+            })
+            .log_error();
+        }
         Ok(Self(window))
     }
 
@@ -170,6 +189,15 @@ pub fn lock_rasterization_scale_to_one(webview: &tauri::WebviewWindow) -> Result
     imp::lock_rasterization_scale_to_one(webview)
 }
 
+/// Calls `on_exit` with the process id when the browser process behind the webview ends on its own.
+/// The webview can't be used from then on, not even reloaded: its window has to be created again.
+pub fn on_browser_exit(
+    webview: &tauri::WebviewWindow,
+    on_exit: impl Fn(u32) + Send + 'static,
+) -> Result<()> {
+    imp::on_browser_exit(webview, on_exit)
+}
+
 /// Makes the webview release the memory it is not using, as if the OS was under memory pressure.
 pub fn simulate_memory_pressure(webview: &tauri::WebviewWindow) {
     imp::simulate_memory_pressure(webview)
@@ -185,6 +213,8 @@ impl Drop for WidgetWebview {
         if get_app_handle().get_webview_window(&label).is_some() {
             let _ = self.0.destroy();
         }
+        // the space reserved on the edge of the screen doesn't go away with the window
+        imp::release_app_bar(label).log_error();
     }
 }
 
@@ -304,6 +334,8 @@ impl WebviewArgs {
         // "--disable-renderer-backgrounding"
         "--disable-sync",
         "--no-pings",
+        "--process-per-site",
+        "--renderer-process-limit=2",
         // maybe causes more resources than it reduces
         // "--aggressive-cache-discard",
     ];
@@ -331,11 +363,7 @@ impl WebviewArgs {
         "--disable-software-rasterizer",
     ];
 
-    const UNSTABLE_OPTIMIZATIONS: &[&str] = &[
-        // this reduces ram usage but if a widget crashes it will crash
-        // all widgets with the same loader, so it's not worth it
-        "--process-per-site",
-    ];
+    const UNSTABLE_OPTIMIZATIONS: &[&str] = &[];
 
     pub fn create(with_gpu: bool, unstable_optimizations: bool) -> Self {
         let mut args: Vec<String> = Self::BASE_ARGS.iter().map(|s| s.to_string()).collect();

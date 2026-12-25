@@ -19,9 +19,9 @@ pub trait SluCliCommand {
 
 // ===== Top-level =====
 
-/// Seelen UI Command Line Interface
+/// AVE UI Command Line Interface
 #[derive(Debug, clap::Parser)]
-#[command(version, name = "Seelen UI")]
+#[command(version, name = crate::identity::APP_NAME)]
 pub struct AppCli {
     /// Prints some extra information on the console.
     #[arg(long, default_value_t)]
@@ -32,7 +32,7 @@ pub struct AppCli {
 
 #[derive(Debug, Serialize, Deserialize, clap::Subcommand)]
 pub enum AppCommand {
-    /// Opens the Seelen settings gui.
+    /// Opens the AVE UI settings gui.
     Settings,
     VirtualDesk(VirtualDesktopCli),
     Debugger(DebuggerCli),
@@ -44,11 +44,12 @@ pub enum AppCommand {
     Art(ArtCli),
     TaskSwitcher(TaskSwitcherClient),
     Wallpaper(WallpaperCli),
+    Volume(VolumeCli),
     /// Toggle the global shortcuts pause state
     ToggleShortcutsPause,
-    /// Gracefully closes Seelen UI.
+    /// Gracefully closes AVE UI.
     Quit,
-    /// Restarts Seelen UI.
+    /// Restarts AVE UI.
     Restart,
 }
 
@@ -92,7 +93,7 @@ pub struct ArtCli {
 
 // ===== Resource =====
 
-/// Manage the Seelen Resources.
+/// Manage the resources, like themes and plugins.
 #[derive(Debug, Serialize, Deserialize, clap::Args)]
 pub struct ResourceManagerCli {
     #[command(subcommand)]
@@ -119,7 +120,7 @@ pub enum ResourceSubCommand {
         kind: ClapResourceKind,
         path: PathBuf,
     },
-    /// Translates a resource text file to all the supported languages by Seelen UI
+    /// Translates a resource text file to all the supported languages
     /// this file should contain the source language key and value in order to be translated.
     ///
     /// Example:
@@ -178,7 +179,7 @@ impl From<ClapResourceKind> for ResourceKind {
 
 // ===== VirtualDesktop =====
 
-/// Manage the Seelen Window Manager.
+/// Manage the virtual desktops.
 #[derive(Debug, Serialize, Deserialize, clap::Args)]
 #[command(alias = "vd")]
 pub struct VirtualDesktopCli {
@@ -242,7 +243,7 @@ pub enum WidgetCommand {
 
 // ===== Popups =====
 
-/// Manage the Seelen Popups.
+/// Manage the popups.
 #[derive(Debug, Serialize, Deserialize, clap::Args)]
 pub struct PopupsCli {
     #[command(subcommand)]
@@ -271,7 +272,7 @@ pub enum PopupsCommand {
 
 // ===== Weg =====
 
-/// Seelen's dock commands
+/// Dock commands
 #[derive(Debug, Serialize, Deserialize, clap::Args)]
 pub struct WegCli {
     #[command(subcommand)]
@@ -285,6 +286,8 @@ pub enum WegCommand {
         /// Which index should be started on weg.
         index: usize,
     },
+    /// Hides the dock until it is asked to come back, or brings it back.
+    ToggleVisibility,
 }
 
 // ===== WindowManager =====
@@ -329,7 +332,7 @@ pub enum Axis {
     Right,
 }
 
-/// Manage the Seelen Window Manager.
+/// Manage the window manager.
 #[derive(Debug, Serialize, Deserialize, clap::Args)]
 #[command(alias = "wm")]
 pub struct WindowManagerCli {
@@ -339,7 +342,7 @@ pub struct WindowManagerCli {
 
 #[derive(Debug, Clone, Serialize, Deserialize, clap::Subcommand)]
 pub enum WmCommand {
-    /// Toggles the Seelen Window Manager.
+    /// Toggles the window manager.
     Toggle,
     /// Reserve space for a incoming window.
     Reserve {
@@ -418,4 +421,63 @@ pub enum WallpaperCommand {
     Next,
     /// Cycle to the previous wallpaper
     Prev,
+}
+
+// ===== Volume =====
+
+/// Volume of the primary sound channel, the one controlled by the volume keys of the keyboard.
+#[derive(Debug, Serialize, Deserialize, clap::Args)]
+pub struct VolumeCli {
+    #[command(subcommand)]
+    pub command: VolumeCommand,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, clap::Subcommand)]
+pub enum VolumeCommand {
+    /// Raise the volume one step
+    Up,
+    /// Lower the volume one step
+    Down,
+    /// Mute, or unmute
+    ToggleMute,
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+    use seelen_core::state::{Settings, SoundChannel, shortcuts::volume_key_shortcuts};
+
+    use super::*;
+
+    /// The app ignores the commands that it doesn't know, a typo would leave the keys dead.
+    #[test]
+    fn the_app_knows_the_commands_of_the_volume_keys() {
+        let settings = Settings {
+            primary_sound_channel: Some(SoundChannel {
+                id: "exe:spotify.exe".to_owned(),
+                name: "Spotify".to_owned(),
+            }),
+            ..Default::default()
+        };
+        let shortcuts = volume_key_shortcuts(&settings);
+        assert_eq!(shortcuts.len(), 3);
+        for shortcut in shortcuts {
+            let args = std::iter::once("ave-ui.exe".to_owned()).chain(shortcut.command.clone());
+            let cli = AppCli::try_parse_from(args).expect("unknown command");
+            assert!(matches!(cli.command, AppCommand::Volume(_)));
+        }
+    }
+
+    /// Same args as the shortcut declared by the dock, on its `metadata.yml`.
+    #[test]
+    fn the_app_knows_the_command_that_hides_the_dock() {
+        let cli = AppCli::try_parse_from(["ave-ui.exe", "weg", "toggle-visibility"])
+            .expect("unknown command");
+        assert!(matches!(
+            cli.command,
+            AppCommand::Weg(WegCli {
+                subcommand: WegCommand::ToggleVisibility
+            })
+        ));
+    }
 }

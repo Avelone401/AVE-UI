@@ -1,15 +1,16 @@
-app_settings: Uygulama Ayarları
+app_settings: Uygulama ayarları
 brightness: Parlaklık
-dark_mode: Karanlık Mod
-default_multimedia_volume: Varsayılan Multimedya Ses Düzeyi
-disabled: Engelli
-enabled: Etkinleştirilmiş
-eye_care: Göz Bakımı
-fm_radio: FM Radyo
-hdr: Yüksek Dinamik Aralık
-hotspot: Sıcak nokta
-light_mode: Işık Modu
-mobile_broadband: Mobil Geniş Bant
-night_light: Gece Lambası
+dark_mode: Koyu mod
+default_multimedia_volume: Medya ses düzeyi
+disabled: Kapalı
+enabled: Açık
+eye_care: Göz koruma
+fm_radio: FM radyo
+game_mode: Oyun modu
+hdr: HDR (yüksek dinamik aralık)
+hotspot: Mobil etkin nokta
+light_mode: Açık mod
+mobile_broadband: Mobil internet
+night_light: Gece ışığı
 power: Güç
 unknown: Bilinmiyor

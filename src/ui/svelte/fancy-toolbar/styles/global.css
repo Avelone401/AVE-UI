@@ -63,13 +63,6 @@ body {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
 
-  figure,
-  img {
-    width: var(--config-item-size);
-    height: var(--config-item-size);
-    object-fit: contain;
-  }
-
   .ft-bar-left,
   .ft-bar-center,
   .ft-bar-right {
@@ -92,41 +85,6 @@ body {
   .ft-bar-right {
     overflow: hidden;
     justify-content: flex-end;
-  }
-}
-
-.ft-bar-separator {
-  width: 8px;
-  height: 100%;
-}
-
-.ft-bar-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-width: 0;
-  padding: var(--item-padding);
-
-  .ft-bar-item-content {
-    position: relative;
-    display: flex;
-    align-items: center;
-    height: var(--config-item-size);
-    min-width: 0;
-
-    > span {
-      text-wrap: nowrap;
-      text-overflow: ellipsis;
-      overflow: hidden;
-      white-space: pre;
-    }
-
-    button {
-      height: calc(var(--config-item-size) + var(--item-padding) * 2);
-      padding: var(--item-padding);
-      border: 0;
-    }
   }
 }
 
